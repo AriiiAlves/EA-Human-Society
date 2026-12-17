@@ -25,9 +25,9 @@ flowchart LR
     A[🌦️ Ambiente] --> H
     B[🤝 Outros indivíduos] --> H
     H[🧪 Níveis hormonais] --> M[💭 Memória]
-    M --> N1[🧠 Rede de decisão<br/>(classe de ação)]
+    M --> N1[🧠 Rede de decisão<br/>"Classe de ação"]
     H --> N1
-    N1 --> N2[⚙️ Rede de decisão<br/>(ação)]
+    N1 --> N2[⚙️ Rede de decisão<br/>"Ação"]
     N2 --> D[🏃🏽 Ação]
     D --> H
 ```
