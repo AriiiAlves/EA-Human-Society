@@ -416,7 +416,7 @@ Pois, ao introduzirmos gênero, idade, etc, haverão variações bruscas nos hor
 
 Com este primeiro experimento, poderemos entender como o AG reage ao nosso modelo e o que os parâmetros aprendidos significam.
 
-### Modelagem das redes neurais
+### Modelagem das redes neurais + AG
 
 A escolha do nível de neurônios nos hidden layers foi feita com auxílio de modelo generativo.
 
@@ -456,9 +456,24 @@ Total geral de pesos: 1636
 
 Cada hidden layer utilizará uma ReLU na saída e softmax no final layer.
 
-### Modelagem do AG
-
 - Genes: Cada peso das redes neurais será um gene. No total, 1636 genes.
 - Fitness: 
   - Em primeira instância, o indivíduo que sobreviver por mais tempo. Porém pode demorar muito até todos morrerem.
   - Em segunda instância: A cada T minutos, os N indivíduos com mais vida são selecionados para crossover. Em caso de empate, o desempate é decidido aleatoriamente.
+
+### Modelagem de utility AI + AG
+
+As redes neurais vão ficar pesadas demais e são pouco interpretáveis. Vamos utilizar [utility AI](https://en.wikipedia.org/wiki/Utility_system):
+
+- Os estímulos são gerados e alteram os níveis hormonais
+- Cada ação recebe uma nota ponderada com base nos níveis hormnoais, e o agente escolhe a de maior nota ou sorteia com peso pelas notas
+
+Ex: 
+
+- `nota(comer) = 2·grelina − 1·glicose`
+- `nota(dormir) = 1·adenosina + 1·melatonina`
+
+Como são 18 hormônios e 25 ações ativas, um indivíduo terá $18\cdot 25 = 450$ parâmetros para treinar. Temos menos parâmetros para o AG descobrir, e as decisões de cada indivíduo são mais interpretáveis.
+
+- Genes: Cada peso de cada ação ativa será um gene. No total, 450 genes.
+- Fitness: A cada T minutos, os N indivíduos com mais vida são selecionados para crossover. Em caso de empate, o desempate é decidido aleatoriamente.
