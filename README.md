@@ -183,7 +183,7 @@ Os estímulos serão quantizados e criados segundo uma tabela, por:
 
 Vamos começar com uma tabela simples (próximos tópicos).
 
-## Lista de hormônios
+## Lista de hormônios (feita por modelo generativo)
 
 **Tier 1 – essential for survival behaviour**
  
@@ -399,3 +399,66 @@ Segue abaixo a comparação das duas.
 ![imagem](./assets/letal-tax.png)
 
 Utilizarei primeiro modelo, pois ele é mais realista (quanto mais complicações uma pessoa tem, mais chances ela tem de desenvolver mais complicações).
+
+# 🧬 Aplicação do AG
+
+## Primeira parte - Sobrevivência
+
+Primeiro, quero ensinar os seres humanos a sobreviverem, ou seja, a escolherem as ações certas para conseguirem se manter vivos por um tempo. 
+
+Esse é um primeiro panorama apenas com:
+
+- Modelo hormonal
+- Tabela de ações
+- Memória
+
+Pois, ao introduzirmos gênero, idade, etc, haverão variações bruscas nos hormônios que podem tornar a tarefa muito difícil para o AG.
+
+Com este primeiro experimento, poderemos entender como o AG reage ao nosso modelo e o que os parâmetros aprendidos significam.
+
+### Modelagem das redes neurais
+
+A escolha do nível de neurônios nos hidden layers foi feita com auxílio de modelo generativo.
+
+- Rede de **escolha de classe de ação**
+  - 18 inputs (níveis hormonais)
+  - 1° hidden layer: 12 neurônios
+  - final layer: 5 neurônios (5 sistemas funcionais do cérebro ou grupos)
+  - Total de pesos: $18 * 12 + 5 * 12 = 276$
+- Rede do **hipotálamo**
+  - 18 inputs (níveis hormonais)
+  - 1° hidden layer: 16 neurônios
+  - 2° hidden layer: 14 neurônios
+  - final layer: 12 neurônios (n° de ações ativas)
+  - Total de pesos: $18 * 16 + 16 * 14 + 14 * 12 = 680$
+- Rede do **tronco encefálico**
+  - 18 inputs (níveis hormonais)
+  - 1° hidden layer: 8 neurônios
+  - final layer: 3 neurônios (n° de ações ativas)
+  - Total de pesos: $18 * 8 + 8 * 3 = 168$
+- Rede do **sistema límbico**
+  - 18 inputs (níveis hormonais)
+  - 1° hidden layer: 8 neurônios
+  - final layer: 3 neurônios (n° de ações ativas)
+  - Total de pesos: $18 * 8 + 8 * 3 = 168$
+- Rede do **sistema de recompensa**
+  - 18 inputs (níveis hormonais)
+  - 1° hidden layer: 8 neurônios
+  - final layer: 3 neurônios (n° de ações ativas)
+  - Total de pesos: $18 * 8 + 8 * 3 = 168$
+- Rede do **córtex**
+  - 18 inputs (níveis hormonais)
+  - 1° hidden layer: 8 neurônios
+  - final layer: 4 neurônios (n° de ações ativas)
+  - Total de pesos: $18 * 8 + 8 * 4 = 176$
+
+Total geral de pesos: 1636
+
+Cada hidden layer utilizará uma ReLU na saída e softmax no final layer.
+
+### Modelagem do AG
+
+- Genes: Cada peso das redes neurais será um gene. No total, 1636 genes.
+- Fitness: 
+  - Em primeira instância, o indivíduo que sobreviver por mais tempo. Porém pode demorar muito até todos morrerem.
+  - Em segunda instância: A cada T minutos, os N indivíduos com mais vida são selecionados para crossover. Em caso de empate, o desempate é decidido aleatoriamente.
