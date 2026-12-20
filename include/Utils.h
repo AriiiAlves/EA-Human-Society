@@ -1,6 +1,10 @@
-#include <unordered_map>
+#ifndef EA_HUMAN_SOCIETY_UTILS_H
+#define EA_HUMAN_SOCIETY_UTILS_H
+
 #include <initializer_list>
 #include <stdexcept>
+#include <string>
+#include <unordered_map>
 #include <utility>
 
 // Bidiretional unordered_map
@@ -10,7 +14,7 @@ class Bimap {
     std::unordered_map<R, L> right_;
 public:
     Bimap(std::initializer_list<std::pair<L, R>> init) {
-        for (auto& [l, r] : init) insert(l, r);
+        for (const auto& [l, r] : init) insert(l, r);
     }
 
     void insert(const L& l, const R& r) {
@@ -20,7 +24,7 @@ public:
         right_.emplace(r, l);
     }
 
-    const R& byLeft (const L& l) const { return left_.at(l); }
+    const R& byLeft(const L& l) const { return left_.at(l); }
     const L& byRight(const R& r) const { return right_.at(r); }
     std::size_t size() const { return left_.size(); }
 };
@@ -34,6 +38,8 @@ const Bimap<int, std::string> actions = {
 };
 
 actions.byLeft(2)        -> "talk"
-actions.byRight("flee")  -> 6
-actions.size() -> <size>
+actions.byRight("flee") -> 6
+actions.size()          -> 10
 */
+
+#endif

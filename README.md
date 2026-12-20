@@ -473,7 +473,37 @@ Ex:
 - `nota(comer) = 2·grelina − 1·glicose`
 - `nota(dormir) = 1·adenosina + 1·melatonina`
 
-Como são 18 hormônios e 25 ações ativas, um indivíduo terá $18\cdot 25 = 450$ parâmetros para treinar. Temos menos parâmetros para o AG descobrir, e as decisões de cada indivíduo são mais interpretáveis.
+Como são 18 hormônios e 22 ações atualmente definidas, um indivíduo terá $18\cdot 22 = 396$ parâmetros para treinar. Temos menos parâmetros para o AG descobrir, e as decisões de cada indivíduo são mais interpretáveis.
 
-- Genes: Cada peso de cada ação ativa será um gene. No total, 450 genes.
+- Genes: Cada peso de cada ação ativa será um gene. No total, 396 genes.
 - Fitness: A cada T minutos, os N indivíduos com mais vida são selecionados para crossover. Em caso de empate, o desempate é decidido aleatoriamente.
+
+## Estado atual do núcleo
+
+Implementado nesta etapa:
+
+- 18 níveis hormonais inicializados em homeostase;
+- filas de estímulos com valores positivos e negativos, saturação nos limites do tipo e retorno ao equilíbrio;
+- Utility AI com 22 ações, 396 pesos por indivíduo e desempate determinístico pela menor ação;
+- programa de demonstração curto em `src/main.cpp`;
+- testes de regressão para hormônios e Utility AI.
+
+Planejado para etapas futuras:
+
+- ambiente, mapa, movimento e interações sociais;
+- efeitos completos das ações e memória;
+- algoritmo genético, crossover, mutação e evolução dos pesos;
+- interface gráfica.
+
+## Compilar, executar e testar
+
+O projeto requer CMake 3.16 ou superior e um compilador com suporte a C++17:
+
+```sh
+cmake -S . -B build
+cmake --build build
+./build/run
+ctest --test-dir build --output-on-failure
+```
+
+SDL2 não é necessária para executar o exemplo atual.

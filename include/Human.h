@@ -1,6 +1,9 @@
-#pragma once
+#ifndef EA_HUMAN_SOCIETY_HUMAN_H
+#define EA_HUMAN_SOCIETY_HUMAN_H
+
+#include <cstdint>
 #include <vector>
-#include <iostream>
+
 #include "Utils.h"
 #include "Actions.h"
 #include "Probs.h"
@@ -27,22 +30,32 @@ typedef struct item {
 class Human{
 public:
 	void takeAction(int id);
+	void takeAction();
 	std::vector<std::vector <int8_t>> cromossomial; // vector[action_id][hormonal_id]
+
 private:
 	HormonalLevels hormonalLevels = defaultHormonalLevels;
 	StimulusQueue stimulusQueue = defaultStimulusQueue;
-	Item PickedItem;
-	// Internal Functions	
+	Item PickedItem{};
+	// Internal Functions
 	void initHuman();
 	// Human Body Working
 	void bodyUpdate();
 	// Actions
-	void takeAction();
+
 public:
 	// Constructor
-	Human(int wMap);
+	Human(int wMap = 0);
 	// Destructor
-	~Human();
+	~Human() = default;
 	// Member Functions
 	void setPosition(int x, int y);
+
+	// Minimal public operations used by the terminal demonstration and tests.
+	void applyStimulus(int hormone, double a, double b, double step, bool positive);
+	void updateHormones(double step = 1.0);
+	int selectAction() const;
+	const HormonalLevels& getHormonalLevels() const { return hormonalLevels; }
 };
+
+#endif
