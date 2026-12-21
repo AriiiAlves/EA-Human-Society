@@ -34,3 +34,10 @@ target_include_directories(test_utility_ai PRIVATE include)
 add_test(NAME utility_ai COMMAND test_utility_ai)
 
 add_test(NAME application_runs COMMAND run)
+
+# Operadores evolutivos independentes da avaliacao biologica.
+add_library(genetic_algorithm src/GeneticAlgorithm.cpp)
+target_include_directories(genetic_algorithm PUBLIC include)
+add_executable(test_genetic_algorithm tests/test_genetic_algorithm.cpp)
+target_link_libraries(test_genetic_algorithm PRIVATE genetic_algorithm)
+add_test(NAME genetic_algorithm COMMAND test_genetic_algorithm)
