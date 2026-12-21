@@ -35,6 +35,13 @@ std::array<std::size_t, 3> sampleTournament(std::mt19937& generator);
 std::size_t tournamentWinner(const Fitness& fitness,
                             const std::array<std::size_t, 3>& participants);
 std::size_t selectParent(const Fitness& fitness, std::mt19937& generator);
+
+// Os dois filhos sao iguais antes da mutacao; os pais permanecem intactos.
+std::array<Chromosome, 2> arithmeticCrossover(const Chromosome& first, const Chromosome& second);
+void validateSigma(double sigma);
+// Operacao deterministica usada pela mutacao; nao limita a faixa dos genes.
+double addMutationNoise(double gene, double noise);
+void mutate(Chromosome& chromosome, double sigma, std::mt19937& generator);
 }
 
 #endif

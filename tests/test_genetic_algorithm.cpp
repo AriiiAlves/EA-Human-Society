@@ -19,6 +19,35 @@ int main() {
     expectError([&] { GA::initializePopulation(generator, 2, 1); });
     const double infinity = std::numeric_limits<double>::infinity();
     const double nan = std::numeric_limits<double>::quiet_NaN();
+    Chromosome first(Action::Count, std::vector<double>(Hormone::Count, -2.0));
+    Chromosome second(Action::Count, std::vector<double>(Hormone::Count, 5.0));
+    const auto firstBefore = first;
+    const auto secondBefore = second;
+    auto children = GA::arithmeticCrossover(first, second);
+    check(children[0] == children[1], "Filhos iguais antes da mutacao");
+    for (const auto& row : children[0]) {
+        for (double gene : row) check(gene == 1.5, "Media por gene");
+    }
+    check(first == firstBefore && second == secondBefore, "Pais preservados");
+    first[0][0] = std::numeric_limits<double>::max();
+    second[0][0] = first[0][0];
+    check(GA::arithmeticCrossover(first, second)[0][0][0] == first[0][0], "Media sem overflow");
+    expectError([&] { GA::arithmeticCrossover({}, second); });
+    check(GA::mutationProbability == 1.0 / (Action::Count * Hormone::Count), "Probabilidade");
+    const auto unmutated = children[0];
+    GA::mutate(children[0], 0.0, generator);
+    check(children[0] == unmutated, "Sigma zero");
+    check(GA::addMutationNoise(12.7, 0.25) > 12.7, "Sem saturacao superior");
+    check(GA::addMutationNoise(-12.8, -0.25) < -12.8, "Sem saturacao inferior");
+    check(GA::addMutationNoise(0, 0.125) == 0.125, "Ruido fracionario");
+    expectError<std::overflow_error>([&] { GA::addMutationNoise(first[0][0], first[0][0]); });
+    for (double invalidSigma : {-1.0, nan, infinity}) {
+        expectError([&] { GA::mutate(children[0], invalidSigma, generator); });
+    }
+    std::mt19937 mutationA(123), mutationB(123);
+    GA::mutate(children[0], 0.3, mutationA);
+    GA::mutate(children[1], 0.3, mutationB);
+    check(children[0] == children[1], "Mutacao reproduzivel");
     expectError([&] { GA::initializePopulation(generator, nan, 1); });
     expectError([&] { GA::initializePopulation(generator, 0, infinity); });
     expectError([&] { GA::validatePopulation({}); });

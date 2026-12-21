@@ -3,6 +3,50 @@
 #include <numeric>
 
 namespace GeneticAlgorithm {
+std::array<Chromosome, 2> arithmeticCrossover(const Chromosome& first, const Chromosome& second) {
+    validateChromosome(first);
+    validateChromosome(second);
+    Chromosome child = first;
+    for (int action = 0; action < Action::Count; ++action) {
+        for (int hormone = 0; hormone < Hormone::Count; ++hormone) {
+            // Dividir antes de somar evita overflow para pais grandes de mesmo sinal.
+            child[action][hormone] = first[action][hormone] / 2.0 + second[action][hormone] / 2.0;
+        }
+    }
+    validateChromosome(child);
+    return {child, child};
+}
+
+void validateSigma(double sigma) {
+    if (!std::isfinite(sigma) || sigma < 0) {
+        throw std::invalid_argument("Sigma deve ser finito e nao negativo");
+    }
+}
+
+double addMutationNoise(double gene, double noise) {
+    if (!std::isfinite(gene) || !std::isfinite(noise) || !std::isfinite(gene + noise)) {
+        throw std::overflow_error("Mutacao produziu valor nao finito");
+    }
+    return gene + noise;
+}
+
+void mutate(Chromosome& chromosome, double sigma, std::mt19937& generator) {
+    validateChromosome(chromosome);
+    validateSigma(sigma);
+    // normal_distribution exige desvio padrao positivo.
+    if (sigma == 0.0) return;
+    std::bernoulli_distribution shouldMutate(mutationProbability);
+    std::normal_distribution<double> noise(0.0, sigma);
+    // A copia evita deixar um cromossomo parcialmente alterado se houver erro numerico.
+    Chromosome mutated = chromosome;
+    for (auto& row : mutated) {
+        for (double& gene : row) {
+            if (shouldMutate(generator)) gene = addMutationNoise(gene, noise(generator));
+        }
+    }
+    chromosome = std::move(mutated);
+}
+
 std::array<std::size_t, eliteCount> selectElites(const Fitness& fitness) {
     validateFitness(fitness);
     std::array<std::size_t, populationSize> indices{};
