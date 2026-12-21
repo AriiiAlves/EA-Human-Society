@@ -506,4 +506,4 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-SDL2 não é necessária para executar o exemplo atual.
+O CMake requer SDL2 instalada com os arquivos de desenvolvimento. A dependência está vinculada ao executável para uso futuro; a demonstração atual continua sendo executada no terminal.

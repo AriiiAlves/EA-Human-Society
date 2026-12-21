@@ -9,8 +9,8 @@ if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Debug)
 endif()
 
-# The current terminal demonstration does not use SDL2, so this core target
-# remains buildable without making the graphical dependency mandatory.
+# Find system SDL2 package
+find_package(SDL2 REQUIRED)
 
 # Executable target
 add_executable(run
@@ -18,7 +18,9 @@ add_executable(run
     src/Human.cpp
 )
 
-target_include_directories(run PRIVATE include)
+# Link SDL2 to the target
+target_include_directories(run PRIVATE ${SDL2_INCLUDE_DIRS} include)
+target_link_libraries(run PRIVATE ${SDL2_LIBRARIES})
 
 # Regression tests for the hormonal model and Utility AI.
 enable_testing()
