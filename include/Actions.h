@@ -1,3 +1,8 @@
+#ifndef EA_HUMAN_SOCIETY_ACTIONS_H
+#define EA_HUMAN_SOCIETY_ACTIONS_H
+
+#include <string>
+
 #include "Utils.h"
 
 namespace Action {
@@ -68,3 +73,5 @@ inline const Bimap<int, std::string> itemMap = {
 //   actionMap.byLeft(1)                      -> "sleep"
 //   actionMap.byRight("flee")                -> 16
 //   actionMap.byLeft(static_cast<int>(Action::Talk)) -> "talk"
+
+#endif

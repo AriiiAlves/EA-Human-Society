@@ -1,86 +1,100 @@
 #include "Human.h"
 
+#include <iostream>
+#include <limits>
+
+Human::Human(int) : hormonalLevels(defaultHormonalLevels), stimulusQueue(defaultStimulusQueue) {
+	initHuman();
+}
+
 void Human::initHuman(){
-    // Init action weights (-128 to 127 -> -12,8 to 12,7)
-    if(this->cromossomial.size() != 0) this->cromossomial.clear();
-    std::vector<weightType> actionWeights;
-    for(int i = 0; i < actionMap.size(); i++){
-        for(int j = 0; j < sizeof(hormonalLevels); j++) {
-            actionWeights.push_back(randomWeight());
-        }
-        this->cromossomial.push_back(actionWeights);
-        actionWeights.clear();
-    }
+	// Init action weights (-128 to 127 -> -12,8 to 12,7)
+	if(this->cromossomial.size() != 0) this->cromossomial.clear();
+	std::vector<weightType> actionWeights;
+	for(int i = 0; i < Action::Count; i++){
+		for(int j = 0; j < Hormone::Count; j++) {
+			actionWeights.push_back(randomWeight());
+		}
+		this->cromossomial.push_back(actionWeights);
+		actionWeights.clear();
+	}
+}
+
+void Human::applyStimulus(int hormone, double a, double b, double step, bool positive) {
+	if (hormone < 0 || hormone >= Hormone::Count) return;
+	::applyStimulus(stimulusQueue[hormone], a, b, step, positive);
 }
 
 void Human::bodyUpdate(){
-    double step = 1.0;
-    hormonalUpdate(hormonalLevels, stimulusQueue, step);
+	double step = 1.0;
+	hormonalUpdate(hormonalLevels, stimulusQueue, step);
+}
+
+void Human::updateHormones(double step) {
+	hormonalUpdate(hormonalLevels, stimulusQueue, step);
+}
+
+int Human::selectAction() const {
+	uint8_t bestActionId = 0;
+	double bestActionScore = -std::numeric_limits<double>::infinity();
+
+	for(int i = 0; i < Action::Count; i++){
+		double actionScore = 0;
+		for(int j = 0; j < Hormone::Count; j++) {
+			// Weight: (int8_t / 10) -> -12.8 to 12.7
+			// Hormone: (uint16_t / 100) -> 0 to 655.35
+			actionScore += (((double) cromossomial[i][j]) / 10.0) *
+			               (((double) hormonalLevels.at(j)) / 100.0);
+		}
+		if(actionScore > bestActionScore){
+			bestActionScore = actionScore;
+			bestActionId = static_cast<uint8_t>(i);
+		}
+	}
+
+	return bestActionId;
 }
 
 void Human::takeAction(){
-    uint8_t bestActionId = 0;
-    double bestActionScore = 0;
-    double actionScore = 0;
+	const int bestActionId = selectAction();
+	std::cout << "Action taken: " << actionMap.byLeft(bestActionId) << std::endl;
 
-    for(int i = 0; i < actionMap.size(); i++){
-        for(int j = 0; j < sizeof(this->hormonalLevels); j++) {
-            // Weight: (uint8_t / 10) -> 0 to 25.5
-            // Hormone: (uint16_t / 100) -> 0 to 655.35
-            actionScore += (((double) cromossomial[i][j]) / 10.0) * (((double) hormonalLevels[j]) / 100.0) ;
-        }
-        if(actionScore > bestActionScore){
-            bestActionScore = actionScore;
-            bestActionId = i;
-        }
-    }
+	switch (bestActionId) {
+		case Action::WakeUp:
+		case Action::Sleep:
+		case Action::StayAwake:
+		case Action::Eat:
+		case Action::EatTasty:
+		case Action::Drink:
+		case Action::Exercise:
+		case Action::FollowRoutine:
+		case Action::Breastfeed:
+		case Action::Touch:
+		case Action::Talk:
+		case Action::Laugh:
+		case Action::Mate:
+		case Action::Confront:
+		case Action::Rest:
+		case Action::Court:
+		case Action::Flee:
+		case Action::Praise:
+		case Action::Reject:
+		case Action::Isolate:
+		case Action::Attack:
+		case Action::Compete:
+			// Action effects are outside the scope of this core simulation.
+			break;
+	}
+}
 
-    std::cout << "Action taken: " << actionMap.byLeft(bestActionId) << std::endl;
-    
-    switch (bestActionId) {
-        case Action::WakeUp:
-            break;
-        case Action::Sleep:
-            break;
-        case Action::StayAwake:
-            break;
-        case Action::Eat:
-            break;
-        case Action::EatTasty:
-            break;
-        case Action::Drink:
-            break;
-        case Action::Exercise:
-            break;
-        case Action::FollowRoutine:
-            break;
-        case Action::Breastfeed:
-            break;
-        case Action::Touch:
-            break;
-        case Action::Talk:
-            break;
-        case Action::Laugh:
-            break;
-        case Action::Mate:
-            break;
-        case Action::Confront:
-            break;
-        case Action::Rest:
-            break;
-        case Action::Court:
-            break;
-        case Action::Flee:
-            break;
-        case Action::Praise:
-            break;
-        case Action::Reject:
-            break;
-        case Action::Isolate:
-            break;
-        case Action::Attack:
-            break;
-        case Action::Compete:
-            break;
-    }
+void Human::takeAction(int id){
+	if (id >= 0 && id < Action::Count) {
+		std::cout << "Action taken: " << actionMap.byLeft(id) << std::endl;
+	}
+}
+
+void Human::setPosition(int x, int y){
+	// The map/environment is not implemented yet; retain the API without inventing behavior.
+	(void) x;
+	(void) y;
 }
