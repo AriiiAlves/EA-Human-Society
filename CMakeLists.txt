@@ -41,3 +41,8 @@ target_include_directories(genetic_algorithm PUBLIC include)
 add_executable(test_genetic_algorithm tests/test_genetic_algorithm.cpp)
 target_link_libraries(test_genetic_algorithm PRIVATE genetic_algorithm)
 add_test(NAME genetic_algorithm COMMAND test_genetic_algorithm)
+
+# Demonstracao artificial separada da main hormonal.
+add_executable(genetic_demo src/genetic_demo.cpp)
+target_link_libraries(genetic_demo PRIVATE genetic_algorithm)
+add_test(NAME genetic_demo_runs COMMAND genetic_demo)
