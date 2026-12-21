@@ -7,13 +7,17 @@ Human::Human(int) : hormonalLevels(defaultHormonalLevels), stimulusQueue(default
 	initHuman();
 }
 
+Human::Human(const Chromosome& chromosome) : cromossomial(chromosome) {
+	validateChromosome(cromossomial);
+}
+
 void Human::initHuman(){
-	// Init action weights (-128 to 127 -> -12,8 to 12,7)
+	// Preserva a inicializacao legada, convertendo para pesos efetivos reais.
 	if(this->cromossomial.size() != 0) this->cromossomial.clear();
-	std::vector<weightType> actionWeights;
+	std::vector<double> actionWeights;
 	for(int i = 0; i < Action::Count; i++){
 		for(int j = 0; j < Hormone::Count; j++) {
-			actionWeights.push_back(randomWeight());
+			actionWeights.push_back(static_cast<double>(randomWeight()) / 10.0);
 		}
 		this->cromossomial.push_back(actionWeights);
 		actionWeights.clear();
@@ -35,15 +39,16 @@ void Human::updateHormones(double step) {
 }
 
 int Human::selectAction() const {
+	validateChromosome(cromossomial);
 	uint8_t bestActionId = 0;
 	double bestActionScore = -std::numeric_limits<double>::infinity();
 
 	for(int i = 0; i < Action::Count; i++){
 		double actionScore = 0;
 		for(int j = 0; j < Hormone::Count; j++) {
-			// Weight: (int8_t / 10) -> -12.8 to 12.7
+			// Weight: peso real, sem divisao adicional por 10.
 			// Hormone: (uint16_t / 100) -> 0 to 655.35
-			actionScore += (((double) cromossomial[i][j]) / 10.0) *
+			actionScore += cromossomial[i][j] *
 			               (((double) hormonalLevels.at(j)) / 100.0);
 		}
 		if(actionScore > bestActionScore){
