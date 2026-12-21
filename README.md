@@ -341,7 +341,7 @@ Primeiro, as features básicas.
 - Genes: Cada **peso de ação** ativa (exercida pelo indivíduo) será um gene. No total, **396 genes por indivíduo**.
 - Fitness: A quantidade de pontos de vida.
 
-A cada T minutos, **os N indivíduos com mais vida são selecionados para crossover**. Em caso de empate, o desempate é decidido aleatoriamente.
+A cada 5 minutos simulados, os dois indivíduos com mais vida são preservados e os pais são selecionados por torneios de três participantes da população inteira. Empates favorecem o menor índice original.
 
 Fluxo do AG.
 
@@ -372,13 +372,18 @@ Implementado nesta etapa:
 - filas de estímulos com valores positivos e negativos, saturação nos limites do tipo e retorno ao equilíbrio;
 - Utility AI com 22 ações, 396 pesos por indivíduo e desempate determinístico pela menor ação;
 - programa de demonstração curto em `src/main.cpp`;
-- testes de regressão para hormônios e Utility AI.
+- testes de regressão para hormônios e Utility AI;
+- algoritmo genético com genes reais, torneios, elitismo, crossover aritmético e mutação gaussiana;
+- demonstração artificial separada em `genetic_demo`, com avaliação externa substituível.
+
+O contrato para conectar os pontos de vida e as instruções de execução estão em
+[Algoritmo genético e integração](docs/genetic-algorithm.md). A avaliação biológica ainda não está implementada.
 
 Planejado para etapas futuras:
 
 - ambiente, mapa, movimento e interações sociais;
 - efeitos completos das ações e memória;
-- algoritmo genético, crossover, mutação e evolução dos pesos;
+- integração do algoritmo genético com a avaliação biológica por pontos de vida;
 - interface gráfica.
 
 ## Compilar, executar e testar
