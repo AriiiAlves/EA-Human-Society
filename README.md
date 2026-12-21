@@ -6,11 +6,17 @@
  
 ![C++](https://img.shields.io/badge/C%2B%2B-17-00599C?style=for-the-badge&logo=cplusplus&logoColor=white)
 ![Status](https://img.shields.io/badge/status-em%20desenvolvimento-orange?style=for-the-badge)
-![Hormônios](https://img.shields.io/badge/sinais%20hormonais-18-8A2BE2?style=for-the-badge)
-![Estímulos](https://img.shields.io/badge/est%C3%ADmulos-42-2E8B57?style=for-the-badge)
-![Redes neurais](https://img.shields.io/badge/redes%20neurais-6-E34F26?style=for-the-badge)
  
 </div>
+
+## Sobre o trabalho
+
+Dupla (Nome + NUSP):
+
+- Ariel Alves da Silva (8847378)
+- Laura Neri
+
+Vídeo de apresentação do trabalho: [Vídeo](https://www.youtube.com/watch?v=tvDY1HakPSQ)
 
 ## 📖 Sobre o projeto
  
@@ -57,123 +63,23 @@ $$E(t) = a \sin (\frac{1}{b} (t-t_0)), \{t_0 \leq t \leq t_0 + b\pi\}$$
   - $a\lt 0$: Estímulo negativo
 - $b$ - Parâmetro de "Duração" do estímulo. Quanto maior, mais tempo o estímulo dura.
 
-## Resolvendo EDO por aproximação
+## Resolvendo EDO por aproximação: Runge-Kutta 1° Ordem (Euler)
 
 A função $H(t)$ não é fixa, ela varia por intervalos devido aos estímulos, que só ocorrem em intervalos (descontínuos). Se fôssemos resolver analiticamente, teríamos que calcular uma nova função $H(t)$ para cada início e fim de intervalo, o que é complexo e custoso.
 
- Assim, utilizaremos um método de aproximação de EDO's.
-
-### Range-Kutta 1° ordem (Euler)
-
-Usamos uma única inclinação, seguindo a reta tangente durante todo o passo. É simples, mas erra quando a curva se dobra.
+Assim, utilizaremos um método de aproximação de EDO's. Usamos uma única inclinação, seguindo a reta tangente durante todo o passo. É simples, mas erra quando a curva se dobra.
 
 $$H(t+h)=H(t)+ \sum E(t) +(H_0 - H(t))\cdot h$$
 
-### Range-Kutta 2° ordem (Heun)
-
-Usa média entre a inclinação do início e do fim.
-
-$$k_1 = f(t_n,y_n)$$
-$$k_1 = (H_0-H(t))$$
-
----
-
-$$k_2 = f(t_n+h,y_n+h\cdot k_1)$$ 
-$$k_2 = (H_0 - (H(t) + h(H_0-H(t))) $$
-
----
-
-$$y_{n+1}=y_n+\frac{h}{2}(k_1+k_2)$$
-$$H(t)=H(t)+\frac{h}{2}[(H_0-H(t))+(H_0-(H(t)+h(H_0-H(t))))]$$
-$$H(t)=H(t)+\frac{h}{2}()$$
-
-Simplificando:
-
-$$H(t+h)=H(t)+(h-\frac{h^2}{2})(H_0-H(t))$$
-
-Por fim:
-
-$$H(t+h)=H(t)+\sum E(t)+(h-\frac{h^2}{2})(H_0-H(t))$$
-
-OBS: Válido para $h<2$. A partir disso, o sinal da EDO troca (fica instável).
-
-## EDO final do nível hormonal
-
-Usaremos o RK1 (Euler), pois faz o comportamento que queremos (de sempre voltar ao equilíbrio) e aceita passos grandes.
-
-Em c++, o código fica:
-
-```c++
-#include <vector>
-#include <math.h>
-#include <cstdio>
-#include <iostream>
-
-void stimulus(std::vector<double> &E, double a, double b, double step, bool positive){
-    double x;
-    double t = 0;
-    // a = Força
-    // b = Amortecimento
-    // h = Passo (de h=1 -> 1 em 1 s)
-    // positive = positivo (true) / negativo (false)
-
-    while((x = a * sin((t * step) / b)) >= 0){
-        if(!positive) x = 0.0 - x;
-        if(t < E.size()) E[t] += x; // Incrementa no respectivo lugar da fila temporal
-        else E.push_back(x);
-        t++;
-    }
-}
-
-int main(){
-    double H_0 = 1; // H_0
-    double H = H_0;
-    double d = 10.0;
-    double step = M_PI / d; // Passos em segundos
-    std::vector <double> E;
-    std::vector <double> E_f;
-    std::vector <double> f;
-    std::vector <double> t;
-    double sum_E;
-
-    for(int i = 1; i <= 50; i++){
-        // Aplica estímulo positivo
-        if(i == 5){
-            stimulus(E, 1.0, 1.0, step, true);
-        }
-        // Aplica estímulo positivo
-        if(i == (int) 5 + d){
-            stimulus(E, 1.0, 1.0, step, true);
-        }
-        // Aplica estímulo negativo
-        if(i == (int) d * 3){
-            stimulus(E, 1.0, 1.0, step, false);
-        }
-
-        if(E.size() == 0) sum_E = 0;
-        else {
-            sum_E = E.front();   // Pega primeiro valor
-            E.erase(E.begin());  // Apaga valor já utilizado da série temporal
-        }
-
-        E_f.push_back(sum_E);
-        f.push_back(H); // Guarda série temporal
-        t.push_back(step * i);
-        H = H + sum_E + (H_0 - H) * step;
-    }
-}
-```
-
-![imagem](./assets/hormon-graph.png)
-
-- Roxo: Função hormônio $H(t)$
-- Verde: Somatória dos estímulos $E(t)$
-
-## Uso no projeto
+## Aplicação
 
 Temos uma função $H(t)$ que recebe estímulos $E(\text{a = força},\text{b = duração}, \text{direção})$. 
 
 O nível hormonal de todos os indivíduos será padronizado em um mesmo valor inicial. A intenção é tentar imitar o comportamento hormonal humano, e não utilizar um modelo fiel.
+
+Como exemplo, temos a seguinte visualização da função hormônio $H(t)$ (roxo) de um único nível hormonal em função dos estímulos $E(t)$ (verde). Os parâmetros aplicados são: $a=1$, $b=1$
+
+![imagem](./assets/hormon-graph.png)
 
 Os estímulos serão quantizados e criados segundo uma tabela, por:
 
@@ -331,33 +237,33 @@ Essa será a influência da memória sobre as decisões do indivíduo.
 
 # 👆 Modelo de decisão
 
-O método mais adequado de decisão para uma pessoa é uma rede neural.
+O método de decisão utilizado será uma Utility AI. Uma Utility AI, para tomar uma decisão, treina parâmetros $\theta_i$ de modo que, entre várias opções:
+
+- Opção 1: $\theta_1 \cdot x_1 + \theta_2 \cdot x_2 + ... + \theta_n \cdot x_n$
+- Opção 2: $\theta_1 \cdot x_1 + \theta_2 \cdot x_2 + ... + \theta_n \cdot x_n$
+- Opção 3: $\theta_1 \cdot x_1 + \theta_2 \cdot x_2 + ... + \theta_n \cdot x_n$
+
+A opção com maior pontuação será a selecionada.
+
+Os inputs $x_i$ serão os níveis hormonais. Os parâmetros $\theta_i$ serão otimizados pelo algoritmo genético. A grande vantagem da Utility AI é entender como o algoritmo está lidando com cada hormônio, e como ele afeta uma decisão.
 
 ## 1. Consulta à memória
 
-1. Níveis hormonais + Variáveis de ambiente + Ações vão ter sua similaridade testada com as memórias.
-2. A memória com maior pontuação será selecionada (no fim, ela ganha uma posição na lista).
+- Níveis hormonais + Variáveis de ambiente + Ações vão ter sua similaridade testada com as memórias.
+- A memória com maior pontuação será selecionada (no fim, ela ganha uma posição na lista).
   $$H_\text{mem} = max(sim(H_\text{mem}, H(t)))$$
-3. Será feita uma média ponderada dos níveis hormonais atuais com os da memória durante um período estabelecido.
+- Será feita uma média ponderada dos níveis hormonais atuais com os da memória durante um período estabelecido.
   $$H_\text{new}=\frac{H(t)\cdot k_1 + H_\text{mem} \cdot k_2}{k_1+k_2}$$
 
-## 2. Níveis hormonais para decidir classe de ação (input)
+## 2. Níveis hormonais para decidir classe de ação
 
-4. Cada nível hormonal será uma entrada da rede. 
-5. No layer final, o neurônio define uma classe de ações (analogia com "região do cérbero")
+-  Cada nível hormonal será uma entrada de uma Utility AI.
+-  Cada opção possível define uma classe de ações (analogia com "região do cérebro")
 
-## 3. Níveis hormonais para decidir ação (input)
+## 3. Níveis hormonais para decidir ação
 
-6. Cada nível hormonal será entrada de uma segunda rede, correspondente à classe de ações escolhida.
-7. No layer final, o neurônio define a ação escolhida.
-
-## Parte racional + merge (caso venha a ter no futuro)
-
-1. Cada feature racional será uma entrada da rede.
-2. O neurônio ativado significa uma classe de ações (analogia com "região do cérbero")
-3. Cada feature racional será entrada de uma segunda rede, correspondente à classe de ações escolhida.
-4. Soma probabilidades (softmax) da classe de ações da parte hormonal com a parte racional e escolhe classe.
-5. Soma probabilidades (softmax) das ações possíveis e escolhe ação.
+- Cada nível hormonal será entrada de uma segunda Utility AI, correspondente à classe de ações escolhida.
+- Cada opção possível representa uma ação.
 
 # 💀 Modelo de Morte
 
@@ -383,7 +289,7 @@ Será implementado um contador simples de vida, de 0 a 100. Toda vez que a pesso
 
 O contador de vida serve como uma "chance de morte". A todo momento, será rolado um "dado" que decide se a pessoa vai morrer ou não.
 
-Tenho dois modelos de chance de morte em mente. O primeiro é muito agressivo para quem tem vida baixa, mas torna muito difícil uma morte para uma vida alta.
+Há dois modelos de chance de morte definidos. O primeiro é muito agressivo para quem tem vida baixa, mas torna muito difícil uma morte para uma vida alta.
 
 $$\text{Chance de Morte} = e^{-(kh)^2}$$
 
@@ -398,7 +304,7 @@ Segue abaixo a comparação das duas.
 
 ![imagem](./assets/letal-tax.png)
 
-Utilizarei primeiro modelo, pois ele é mais realista (quanto mais complicações uma pessoa tem, mais chances ela tem de desenvolver mais complicações).
+Será utilizado o primeiro modelo (quadrático).
 
 # 🧬 Aplicação do AG
 
@@ -406,64 +312,17 @@ Utilizarei primeiro modelo, pois ele é mais realista (quanto mais complicaçõe
 
 Primeiro, quero ensinar os seres humanos a sobreviverem, ou seja, a escolherem as ações certas para conseguirem se manter vivos por um tempo. 
 
-Esse é um primeiro panorama apenas com:
+Esse é um primeiro panorama mais simplista apenas com:
 
 - Modelo hormonal
 - Tabela de ações
 - Memória
 
-Pois, ao introduzirmos gênero, idade, etc, haverão variações bruscas nos hormônios que podem tornar a tarefa muito difícil para o AG.
-
 Com este primeiro experimento, poderemos entender como o AG reage ao nosso modelo e o que os parâmetros aprendidos significam.
 
-### Modelagem das redes neurais + AG
+## Modelagem de utility AI
 
-A escolha do nível de neurônios nos hidden layers foi feita com auxílio de modelo generativo.
-
-- Rede de **escolha de classe de ação**
-  - 18 inputs (níveis hormonais)
-  - 1° hidden layer: 12 neurônios
-  - final layer: 5 neurônios (5 sistemas funcionais do cérebro ou grupos)
-  - Total de pesos: $18 * 12 + 5 * 12 = 276$
-- Rede do **hipotálamo**
-  - 18 inputs (níveis hormonais)
-  - 1° hidden layer: 16 neurônios
-  - 2° hidden layer: 14 neurônios
-  - final layer: 12 neurônios (n° de ações ativas)
-  - Total de pesos: $18 * 16 + 16 * 14 + 14 * 12 = 680$
-- Rede do **tronco encefálico**
-  - 18 inputs (níveis hormonais)
-  - 1° hidden layer: 8 neurônios
-  - final layer: 3 neurônios (n° de ações ativas)
-  - Total de pesos: $18 * 8 + 8 * 3 = 168$
-- Rede do **sistema límbico**
-  - 18 inputs (níveis hormonais)
-  - 1° hidden layer: 8 neurônios
-  - final layer: 3 neurônios (n° de ações ativas)
-  - Total de pesos: $18 * 8 + 8 * 3 = 168$
-- Rede do **sistema de recompensa**
-  - 18 inputs (níveis hormonais)
-  - 1° hidden layer: 8 neurônios
-  - final layer: 3 neurônios (n° de ações ativas)
-  - Total de pesos: $18 * 8 + 8 * 3 = 168$
-- Rede do **córtex**
-  - 18 inputs (níveis hormonais)
-  - 1° hidden layer: 8 neurônios
-  - final layer: 4 neurônios (n° de ações ativas)
-  - Total de pesos: $18 * 8 + 8 * 4 = 176$
-
-Total geral de pesos: 1636
-
-Cada hidden layer utilizará uma ReLU na saída e softmax no final layer.
-
-- Genes: Cada peso das redes neurais será um gene. No total, 1636 genes.
-- Fitness: 
-  - Em primeira instância, o indivíduo que sobreviver por mais tempo. Porém pode demorar muito até todos morrerem.
-  - Em segunda instância: A cada T minutos, os N indivíduos com mais vida são selecionados para crossover. Em caso de empate, o desempate é decidido aleatoriamente.
-
-### Modelagem de utility AI + AG
-
-As redes neurais vão ficar pesadas demais e são pouco interpretáveis. Vamos utilizar [utility AI](https://en.wikipedia.org/wiki/Utility_system):
+Com [Utility AI](https://en.wikipedia.org/wiki/Utility_system):
 
 - Os estímulos são gerados e alteram os níveis hormonais
 - Cada ação recebe uma nota ponderada com base nos níveis hormnoais, e o agente escolhe a de maior nota ou sorteia com peso pelas notas
@@ -473,10 +332,37 @@ Ex:
 - `nota(comer) = 2·grelina − 1·glicose`
 - `nota(dormir) = 1·adenosina + 1·melatonina`
 
-Como são 18 hormônios e 22 ações atualmente definidas, um indivíduo terá $18\cdot 22 = 396$ parâmetros para treinar. Temos menos parâmetros para o AG descobrir, e as decisões de cada indivíduo são mais interpretáveis.
+Como são 18 hormônios e 22 ações atualmente definidas, um indivíduo terá $18\cdot 22 = 396$ parâmetros para treinar.
 
-- Genes: Cada peso de cada ação ativa será um gene. No total, 396 genes.
-- Fitness: A cada T minutos, os N indivíduos com mais vida são selecionados para crossover. Em caso de empate, o desempate é decidido aleatoriamente.
+## Modelagem do AG
+
+Primeiro, as features básicas.
+
+- Genes: Cada **peso de ação** ativa (exercida pelo indivíduo) será um gene. No total, **396 genes por indivíduo**.
+- Fitness: A quantidade de pontos de vida.
+
+A cada T minutos, **os N indivíduos com mais vida são selecionados para crossover**. Em caso de empate, o desempate é decidido aleatoriamente.
+
+Fluxo do AG.
+
+1. Inicializa população de N=100 indivíduos com genes aleatórios. Cada gene é um número real (peso).
+2. Roda o sistema por T=5 minutos.
+3. Os 2 melhores indivíduos são copiados diretamente para a próxima geração (Elitismo).
+4. Selecionam-se 49 pares de pais para cruzamento por torneio de 3. 
+5. Cada par de pais gera 2 filhos. Os novos genes são gerados por média aritmética.
+6. Aplica-se o operador de mutação. Para cada gene, há uma probabilidade $p = \frac{1}{n_\text{genes}}$ de se somar um ruído aleatório.
+
+$$x' = x + N(0, \sigma^2)$$
+
+7. A nova população é formada pelos novos filhos + sobreviventes do Elitismo. Volta ao passo (2).
+
+OBS: O ruído aleatório é tirado de uma distribuição normal com média zero. Como a média é zero, o gene não tem viés, segue uma distribuição perfeitamente simétrica. O $sigma$ define o tamanho do passo:
+
+- 68% das mutações ficam dentro de $\pm\sigma$;
+- 95% das mutações ficam dentro de $\pm 2\sigma$;
+- Quase todas as mutações ficam dentro de $\pm 3\sigma$.
+
+Isso funciona como uma busca local, explorando a vizinhança local em busca de ótimos, com uma chance pequena de grandes saltos.
 
 ## Estado atual do núcleo
 
