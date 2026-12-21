@@ -42,6 +42,31 @@ void validateSigma(double sigma);
 // Operacao deterministica usada pela mutacao; nao limita a faixa dos genes.
 double addMutationNoise(double gene, double noise);
 void mutate(Chromosome& chromosome, double sigma, std::mt19937& generator);
+
+struct Configuration {
+    double sigma; // Obrigatorio: desvio padrao, nao variancia.
+    std::uint32_t seed = 42;
+    double initialMinimum = -12.8;
+    double initialMaximum = 12.7;
+    std::size_t transitions = 10;
+};
+
+struct GenerationSummary {
+    std::size_t generation;
+    double bestFitness;
+    double meanFitness;
+};
+
+struct EvolutionResult {
+    Population population;
+    Fitness fitness; // Avaliacao da populacao final, nunca da geracao anterior.
+    std::vector<GenerationSummary> history;
+};
+
+Population nextGeneration(const Population& population, const Fitness& fitness,
+                          double sigma, std::mt19937& generator);
+// G transicoes geram G+1 avaliacoes, incluindo a geracao inicial (zero).
+EvolutionResult evolve(const Configuration& configuration, const Evaluator& evaluator);
 }
 
 #endif

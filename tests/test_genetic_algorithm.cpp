@@ -85,6 +85,46 @@ int main() {
     }
     fitness.assign(100, 0.0);
     check(GA::selectElites(fitness) == std::array<std::size_t, 2>{0, 1}, "Empate elites");
+    fitness[99] = 100;
+    fitness[42] = 99;
+    const auto parentsBefore = population;
+    const auto next = GA::nextGeneration(population, fitness, 100.0, generator);
+    check(next.size() == 100 && GA::parentPairs == 49, "98 filhos e 2 elites");
+    check(next[0] == population[99] && next[1] == population[42], "Elites sem mutacao");
+    check(population == parentsBefore, "Geracao anterior preservada");
+
+    // Sem mutacao, cada par continua igual: dois filhos por cruzamento.
+    const auto pairs = GA::nextGeneration(population, fitness, 0.0, generator);
+    for (std::size_t i = 2; i < pairs.size(); i += 2) {
+        check(pairs[i] == pairs[i + 1], "Dois filhos por par");
+    }
+    std::size_t calls = 0;
+    GA::Configuration configuration{0.2};
+    configuration.transitions = 3;
+    const auto result = GA::evolve(configuration, [&](const auto& people, auto duration) {
+        check(people.size() == 100 && duration.count() == 300, "Episodio completo");
+        ++calls;
+        // Fitness muda a cada episodio: os elites tambem devem receber o novo valor.
+        return GA::Fitness(people.size(), static_cast<double>(calls));
+    });
+    check(calls == 4 && result.history.size() == 4, "G+1 avaliacoes");
+    check(result.fitness == GA::Fitness(100, 4), "Nenhuma avaliacao herdada");
+    for (std::size_t i = 0; i < result.history.size(); ++i) {
+        check(result.history[i].generation == i && result.history[i].bestFitness == i + 1 &&
+              result.history[i].meanFitness == i + 1, "Historico");
+    }
+    calls = 0;
+    const auto replay = GA::evolve(configuration, [&](const auto& people, auto) {
+        return GA::Fitness(people.size(), static_cast<double>(++calls));
+    });
+    check(result.population == replay.population, "Ciclo reproduzivel");
+    configuration.transitions = 0;
+    calls = 0;
+    GA::evolve(configuration, [&](const auto& people, auto) {
+        ++calls;
+        return GA::Fitness(people.size(), 0);
+    });
+    check(calls == 1, "Somente geracao zero");
     expectError([&] { GA::tournamentWinner(fitness, {0, 0, 1}); });
     expectError([&] { GA::tournamentWinner(fitness, {0, 1, 100}); });
     for (double invalid : {-1.0, infinity, nan}) {

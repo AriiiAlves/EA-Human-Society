@@ -1,8 +1,57 @@
 #include "GeneticAlgorithm.h"
 #include <algorithm>
 #include <numeric>
+#include <utility>
 
 namespace GeneticAlgorithm {
+Population nextGeneration(const Population& population, const Fitness& fitness,
+                          double sigma, std::mt19937& generator) {
+    validatePopulation(population);
+    validateFitness(fitness);
+    validateSigma(sigma);
+    Population next;
+    next.reserve(populationSize);
+    for (auto elite : selectElites(fitness)) next.push_back(population[elite]);
+
+    // So os filhos passam pelos operadores. A populacao dos pais fica intacta.
+    for (std::size_t pair = 0; pair < parentPairs; ++pair) {
+        const auto first = selectParent(fitness, generator);
+        const auto second = selectParent(fitness, generator);
+        auto children = arithmeticCrossover(population[first], population[second]);
+        for (auto& child : children) {
+            mutate(child, sigma, generator);
+            next.push_back(std::move(child));
+        }
+    }
+    return next;
+}
+
+EvolutionResult evolve(const Configuration& configuration, const Evaluator& evaluator) {
+    validateSigma(configuration.sigma);
+    if (!evaluator) throw std::invalid_argument("Avaliador ausente");
+    std::mt19937 generator(configuration.seed);
+    EvolutionResult result;
+    result.population = initializePopulation(generator, configuration.initialMinimum,
+                                            configuration.initialMaximum);
+    for (std::size_t generation = 0;; ++generation) {
+        // A proxima geracao contem somente genes. Nenhuma vida e herdada.
+        result.fitness = evaluatePopulation(result.population, evaluator);
+        double mean = 0.0;
+        std::size_t count = 0;
+        for (double value : result.fitness) {
+            // Media incremental evita somar 100 pontuacoes potencialmente grandes.
+            mean += (value - mean) / static_cast<double>(++count);
+        }
+        const double best = *std::max_element(result.fitness.begin(), result.fitness.end());
+        result.history.push_back({generation, best, mean});
+        if (generation == configuration.transitions) break;
+        result.population = nextGeneration(result.population, result.fitness,
+                                           configuration.sigma, generator);
+        result.fitness.clear(); // Vazio significa pendente; zero continua sendo valido.
+    }
+    return result;
+}
+
 std::array<Chromosome, 2> arithmeticCrossover(const Chromosome& first, const Chromosome& second) {
     validateChromosome(first);
     validateChromosome(second);
