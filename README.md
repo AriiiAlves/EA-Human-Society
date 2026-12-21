@@ -14,7 +14,7 @@
 Dupla (Nome + NUSP):
 
 - Ariel Alves da Silva (8847378)
-- Laura Neri
+- Laura Neri Thomaz da Silva (13673221)
 
 Vídeo de apresentação do trabalho: [Vídeo](https://www.youtube.com/watch?v=tvDY1HakPSQ)
 
