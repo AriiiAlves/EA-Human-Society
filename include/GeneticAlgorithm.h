@@ -2,6 +2,7 @@
 #define EA_HUMAN_SOCIETY_GENETIC_ALGORITHM_H
 
 #include <chrono>
+#include <array>
 #include <functional>
 #include <random>
 #include "Chromosome.h"
@@ -27,6 +28,13 @@ void validateFitness(const Fitness& fitness);
 Population initializePopulation(std::mt19937& generator,
                                 double minimum = -12.8, double maximum = 12.7);
 Fitness evaluatePopulation(const Population& population, const Evaluator& evaluator);
+
+// Empates favorecem o indice original menor; toda a populacao e elegivel.
+std::array<std::size_t, eliteCount> selectElites(const Fitness& fitness);
+std::array<std::size_t, 3> sampleTournament(std::mt19937& generator);
+std::size_t tournamentWinner(const Fitness& fitness,
+                            const std::array<std::size_t, 3>& participants);
+std::size_t selectParent(const Fitness& fitness, std::mt19937& generator);
 }
 
 #endif

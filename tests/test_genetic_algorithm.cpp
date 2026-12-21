@@ -35,6 +35,29 @@ int main() {
     expectError([&] {
         GA::evaluatePopulation(population, [](const auto&, auto) { return GA::Fitness{}; });
     });
+    // A ordem original resolve empates mesmo se os participantes vierem invertidos.
+    fitness.assign(100, 1.0);
+    fitness[99] = 3.0;
+    fitness[40] = 2.0;
+    check(GA::selectElites(fitness) == std::array<std::size_t, 2>{99, 40}, "Elites");
+    check(GA::tournamentWinner(fitness, {99, 0, 40}) == 99, "Vencedor");
+    check(GA::tournamentWinner(fitness, {10, 9, 8}) == 8, "Empate torneio");
+    // Cada indice, incluindo extremos e elites, pode vencer um torneio.
+    for (std::size_t i = 0; i < 100; ++i) {
+        fitness.assign(100, 0.0);
+        fitness[i] = 1;
+        check(GA::tournamentWinner(fitness, {i, (i + 1) % 100, (i + 2) % 100}) == i,
+              "Elegibilidade");
+        const auto participants = GA::sampleTournament(generator);
+        check(participants[0] < 100 && participants[1] < 100 && participants[2] < 100,
+              "Indices do sorteio");
+        check(participants[0] != participants[1] && participants[0] != participants[2] &&
+              participants[1] != participants[2], "Sem reposicao");
+    }
+    fitness.assign(100, 0.0);
+    check(GA::selectElites(fitness) == std::array<std::size_t, 2>{0, 1}, "Empate elites");
+    expectError([&] { GA::tournamentWinner(fitness, {0, 0, 1}); });
+    expectError([&] { GA::tournamentWinner(fitness, {0, 1, 100}); });
     for (double invalid : {-1.0, infinity, nan}) {
         fitness[0] = invalid;
         expectError([&] { GA::validateFitness(fitness); });

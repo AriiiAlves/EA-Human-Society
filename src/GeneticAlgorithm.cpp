@@ -1,6 +1,57 @@
 #include "GeneticAlgorithm.h"
+#include <algorithm>
+#include <numeric>
 
 namespace GeneticAlgorithm {
+std::array<std::size_t, eliteCount> selectElites(const Fitness& fitness) {
+    validateFitness(fitness);
+    std::array<std::size_t, populationSize> indices{};
+    std::iota(indices.begin(), indices.end(), 0);
+    std::stable_sort(indices.begin(), indices.end(), [&](auto first, auto second) {
+        return fitness[first] > fitness[second];
+    });
+    return {indices[0], indices[1]};
+}
+
+std::array<std::size_t, 3> sampleTournament(std::mt19937& generator) {
+    std::array<std::size_t, populationSize> candidates{};
+    std::iota(candidates.begin(), candidates.end(), 0);
+    // Embaralhamento parcial: tres sorteios sem reposicao, sem tentativas repetidas.
+    // Um novo torneio recomeca com todos, inclusive os elites.
+    for (std::size_t i = 0; i < 3; ++i) {
+        std::uniform_int_distribution<std::size_t> draw(i, populationSize - 1);
+        std::swap(candidates[i], candidates[draw(generator)]);
+    }
+    return {candidates[0], candidates[1], candidates[2]};
+}
+
+std::size_t tournamentWinner(const Fitness& fitness,
+                            const std::array<std::size_t, 3>& participants) {
+    validateFitness(fitness);
+    for (std::size_t i = 0; i < participants.size(); ++i) {
+        if (participants[i] >= populationSize) {
+            throw std::invalid_argument("Participante fora da populacao");
+        }
+        for (std::size_t j = 0; j < i; ++j) {
+            if (participants[i] == participants[j]) {
+                throw std::invalid_argument("Participantes devem ser distintos");
+            }
+        }
+    }
+    auto winner = participants[0];
+    for (auto candidate : participants) {
+        if (fitness[candidate] > fitness[winner] ||
+            (fitness[candidate] == fitness[winner] && candidate < winner)) {
+            winner = candidate;
+        }
+    }
+    return winner;
+}
+
+std::size_t selectParent(const Fitness& fitness, std::mt19937& generator) {
+    return tournamentWinner(fitness, sampleTournament(generator));
+}
+
 void validatePopulation(const Population& population) {
     if (population.size() != populationSize) {
         throw std::invalid_argument("A populacao deve conter 100 individuos");
