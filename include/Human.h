@@ -8,6 +8,7 @@
 #include "Actions.h"
 #include "Probs.h"
 #include "Hormones.h"
+#include "Chromosome.h"
 
 // int16_t -> −32768 to 32767 -> It represents: −327,68 to 327,67
 // uint16_t -> 0 to 65535 -> It represents: 0 to 655,35
@@ -31,7 +32,7 @@ class Human{
 public:
 	void takeAction(int id);
 	void takeAction();
-	std::vector<std::vector <int8_t>> cromossomial; // vector[action_id][hormonal_id]
+	Chromosome cromossomial; // vector[action_id][hormonal_id], pesos reais efetivos
 
 private:
 	HormonalLevels hormonalLevels = defaultHormonalLevels;
@@ -46,6 +47,8 @@ private:
 public:
 	// Constructor
 	Human(int wMap = 0);
+	// Recebe genes do AG sem consumir o gerador aleatorio da simulacao.
+	explicit Human(const Chromosome& chromosome);
 	// Destructor
 	~Human() = default;
 	// Member Functions
