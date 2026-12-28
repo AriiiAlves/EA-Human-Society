@@ -56,10 +56,12 @@ std::array<Chromosome, 2> arithmeticCrossover(const Chromosome& first, const Chr
     validateChromosome(first);
     validateChromosome(second);
     Chromosome child = first;
-    for (int action = 0; action < Action::Count; ++action) {
-        for (int hormone = 0; hormone < Hormone::Count; ++hormone) {
+    // Goes through every row: the instinct row has PrimitiveAction::Count genes and
+    // each action row has Hormone::Count. Both shapes were validated above.
+    for (std::size_t row = 0; row < child.size(); ++row) {
+        for (std::size_t gene = 0; gene < child[row].size(); ++gene) {
             // Dividir antes de somar evita overflow para pais grandes de mesmo sinal.
-            child[action][hormone] = first[action][hormone] / 2.0 + second[action][hormone] / 2.0;
+            child[row][gene] = first[row][gene] / 2.0 + second[row][gene] / 2.0;
         }
     }
     validateChromosome(child);
@@ -170,11 +172,15 @@ Population initializePopulation(std::mt19937& generator, double minimum, double 
         throw std::invalid_argument("Intervalo inicial invalido");
     }
     std::uniform_real_distribution<double> weight(minimum, maximum);
-    Population population(populationSize,
-                          Chromosome(Action::Count, std::vector<double>(Hormone::Count)));
+    // Row 0: instinct gains. Other rows: action weights, in [minimum, maximum].
+    Chromosome shape(chromosomeRows, std::vector<double>(Hormone::Count));
+    shape[instinctRow].assign(PrimitiveAction::Count, 0.0);
+    Population population(populationSize, shape);
+    // The instinct gains have their own range (Chromosome.h).
+    std::uniform_real_distribution<double> gain(instinctGainMin, instinctGainMax);
     for (auto& chromosome : population) {
-        for (auto& row : chromosome) {
-            for (double& gene : row) gene = weight(generator);
+        for (std::size_t row = 0; row < chromosome.size(); ++row) {
+            for (double& gene : chromosome[row]) gene = row == instinctRow ? gain(generator) : weight(generator);
         }
     }
     validatePopulation(population);

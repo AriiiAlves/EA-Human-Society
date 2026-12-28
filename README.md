@@ -69,7 +69,9 @@ A função $H(t)$ não é fixa, ela varia por intervalos devido aos estímulos, 
 
 Assim, utilizaremos um método de aproximação de EDO's. Usamos uma única inclinação, seguindo a reta tangente durante todo o passo. É simples, mas erra quando a curva se dobra.
 
-$$H(t+h)=H(t)+ \sum E(t) +(H_0 - H(t))\cdot h$$
+$$H(t+h)=H(t)+ \sum E(t)\cdot h +(H_0(t) - H(t))\cdot k\cdot h$$
+
+Cada sinal tem seu próprio $k=\ln 2/t_{1/2}$, com meias-vidas de 2,2 min (adrenalina) a ~24 h (serotonina). O passo $h$ é medido em segundos e o tick calibrado é de 1 minuto; acima de ~173 s o método de Euler diverge, e o código recusa. $H_0(t)$ é a linha de base circadiana.
 
 ## Aplicação
 
@@ -141,8 +143,6 @@ Formato: `hormônio(força, duração, direção)`. Força relativa: 0.5 fraco �
 | Ação própria | Recompensa esperada que não vem | LHb | Sistema de recompensa | dopamine(1, minutos, −) |
 | Ação própria | Vencer competição | VTA, NAc, Hyp | Sistema de recompensa, Hipotálamo | testosterone(1, horas, +), dopamine(1, minutos, +), serotonin(0.5, dias, +) |
 | Ação própria | Perder competição | Amy, ACC, Hyp | Sistema límbico, Hipotálamo | testosterone(1, horas, −), cortisol(0.5, horas, +) |
-| Ação própria | Seguir rotina | SCN, BG, RN | Hipotálamo, Córtex, Tronco encefálico | serotonin(0.5, dias, +), cortisol(0.3, dias, −) |
-| Ação própria | Amamentar | PVN, SON, ARC | Hipotálamo | oxytocin(1, minutos, +), prolactin(1.5, horas, +), estradiol(0.5, meses, −) |
 | Social | Toque / carinho | pIns, PVN | Sistema límbico, Hipotálamo | oxytocin(1, minutos, +), cortisol(0.5, ~1 h, −) |
 | Social | Conversa positiva | mPFC, PVN, NAc | Córtex, Hipotálamo, Sistema de recompensa | oxytocin(0.5, minutos, +), dopamine(0.3, minutos, +) |
 | Social | Rir junto | SMA, ACC | Córtex, Sistema límbico | endorphins(1, minutos, +), cortisol(0.3, ~1 h, −) |
@@ -206,11 +206,11 @@ Legenda dos grupos
  
 | Grupo | Nº de ações | Para que serve | Ações ativas | Ações passivas |
 |---|---|---|---|---|
-| Hipotálamo | 34 | Centro de equilíbrio do corpo. Controla fome, sede, temperatura, sono, o relógio do dia e a reprodução, e comanda a liberação da maioria dos hormônios pela hipófise. Neste modelo inclui também a hipófise anterior e a glândula pineal, que trabalham sob o comando dele. | 12 | 22 |
+| Hipotálamo | 32 | Centro de equilíbrio do corpo. Controla fome, sede, temperatura, sono, o relógio do dia e a reprodução, e comanda a liberação da maioria dos hormônios pela hipófise. Neste modelo inclui também a hipófise anterior e a glândula pineal, que trabalham sob o comando dele. | 10 | 22 |
 | Sistema límbico | 9 | Centro das emoções e da memória. Reconhece perigo (medo), dá peso emocional às experiências, cria vínculos e processa a dor emocional, como rejeição e conflito. A principal região da memória, o hipocampo, também pertence a este grupo. | 3 | 6 |
 | Sistema de recompensa | 7 | Centro da motivação e do prazer. Libera dopamina quando algo é bom ou melhor que o esperado e reduz quando uma recompensa esperada não vem. Faz o organismo querer repetir o que deu certo e evitar o que frustrou. | 3 | 4 |
-| Tronco encefálico | 11 | Centro do alerta e da sobrevivência. Regula o nível de atenção e despertar, bloqueia a dor em emergências, recebe os sinais do estômago e dos órgãos e produz serotonina, que influencia o humor. Neste modelo inclui também o prosencéfalo basal (BF), ligado ao sono e à vigília. | 3 | 8 |
-| Córtex | 5 | Centro da decisão e do movimento. Planeja, controla impulsos, avalia situações sociais, executa movimentos e transforma ações repetidas em hábitos. Neste modelo inclui também os núcleos da base (BG), ligados aos hábitos. | 4 | 1 |
+| Tronco encefálico | 10 | Centro do alerta e da sobrevivência. Regula o nível de atenção e despertar, bloqueia a dor em emergências, recebe os sinais do estômago e dos órgãos e produz serotonina, que influencia o humor. Neste modelo inclui também o prosencéfalo basal (BF), ligado ao sono e à vigília. | 2 | 8 |
+| Córtex | 4 | Centro da decisão e do movimento. Planeja, controla impulsos, avalia situações sociais, executa movimentos e transforma ações repetidas em hábitos. Neste modelo inclui também os núcleos da base (BG), ligados aos hábitos. | 3 | 1 |
  
 # 💭 Modelo Racional
 
@@ -332,13 +332,13 @@ Ex:
 - `nota(comer) = 2·grelina − 1·glicose`
 - `nota(dormir) = 1·adenosina + 1·melatonina`
 
-Como são 18 hormônios e 22 ações atualmente definidas, um indivíduo terá $18\cdot 22 = 396$ parâmetros para treinar.
+Como são 18 hormônios e 12 ações atualmente definidas, um indivíduo terá $18\cdot 12 = 216$ parâmetros para treinar.
 
 ## Modelagem do AG
 
 Primeiro, as features básicas.
 
-- Genes: Cada **peso de ação** ativa (exercida pelo indivíduo) será um gene. No total, **396 genes por indivíduo**.
+- Genes: Cada **peso de ação** ativa (exercida pelo indivíduo) será um gene. No total, **216 genes por indivíduo**.
 - Fitness: A quantidade de pontos de vida.
 
 A cada 5 minutos simulados, os dois indivíduos com mais vida são preservados e os pais são selecionados por torneios de três participantes da população inteira. Empates favorecem o menor índice original.
@@ -368,13 +368,23 @@ Isso funciona como uma busca local, explorando a vizinhança local em busca de �
 
 Implementado nesta etapa:
 
-- 18 níveis hormonais inicializados em homeostase;
-- filas de estímulos com valores positivos e negativos, saturação nos limites do tipo e retorno ao equilíbrio;
-- Utility AI com 22 ações, 396 pesos por indivíduo e desempate determinístico pela menor ação;
+- 18 níveis hormonais inicializados em homeostase, com decaimento e escala próprios de cada sinal;
+- filas de estímulos com valores positivos e negativos, saturação nos limites da escala e retorno ao equilíbrio;
+- Utility AI com 12 ações, 216 pesos por indivíduo e desempate determinístico pela menor ação;
+- efeitos hormonais das 12 ações internas em `src/Actions.cpp`, calibrados pela seção 5 da spec;
+- ambiente por indivíduo (hora, luz, temperatura, desidratação e ameaça) em `src/Human.cpp`, com constantes em `include/Environmental.h`;
+- passo de simulação em segundos, recusado quando instável na atualização do ambiente;
 - programa de demonstração curto em `src/main.cpp`;
-- testes de regressão para hormônios e Utility AI;
+- testes de regressão para hormônios, Utility AI, ações e ambiente;
 - algoritmo genético com genes reais, torneios, elitismo, crossover aritmético e mutação gaussiana;
 - demonstração artificial separada em `genetic_demo`, com avaliação externa substituível.
+
+Os parâmetros das ações e do ambiente vêm de `specs/stimulus-parameters.md`,
+com a seção citada em cada ação. Onde a especificação contradiz a tabela de
+estímulos acima (serotonina ao comer, testosterona ao vencer, cortisol por
+isolamento, adrenalina no frio, melatonina sob luz de fogueira), o código segue a
+especificação e registra a divergência em comentário. O documento em
+`specs/PDF/` resume o que já está implementado.
 
 O contrato para conectar os pontos de vida e as instruções de execução estão em
 [Algoritmo genético e integração](docs/genetic-algorithm.md). A avaliação biológica ainda não está implementada.
@@ -382,7 +392,7 @@ O contrato para conectar os pontos de vida e as instruções de execução estã
 Planejado para etapas futuras:
 
 - ambiente, mapa, movimento e interações sociais;
-- efeitos completos das ações e memória;
+- efeitos das ações recebidas (lado passivo), estados internos e memória;
 - integração do algoritmo genético com a avaliação biológica por pontos de vida;
 - interface gráfica.
 

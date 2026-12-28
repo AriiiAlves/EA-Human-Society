@@ -19,8 +19,17 @@ int main() {
     expectError([&] { GA::initializePopulation(generator, 2, 1); });
     const double infinity = std::numeric_limits<double>::infinity();
     const double nan = std::numeric_limits<double>::quiet_NaN();
-    Chromosome first(Action::Count, std::vector<double>(Hormone::Count, -2.0));
-    Chromosome second(Action::Count, std::vector<double>(Hormone::Count, 5.0));
+    // Row 0: the instinct weights (PrimitiveAction::Count). Rows 1 to 12: actions.
+    Chromosome first(chromosomeRows, std::vector<double>(Hormone::Count, -2.0));
+    Chromosome second(chromosomeRows, std::vector<double>(Hormone::Count, 5.0));
+    first[instinctRow].assign(PrimitiveAction::Count, -2.0);
+    second[instinctRow].assign(PrimitiveAction::Count, 5.0);
+    for (const auto& chromosome : population) {
+        check(chromosome[instinctRow].size() == PrimitiveAction::Count, "Instinct genes first");
+        for (double gain : chromosome[instinctRow]) {
+            check(gain >= instinctGainMin && gain <= instinctGainMax, "Instinct gains drawn in 0.5-1.5");
+        }
+    }
     const auto firstBefore = first;
     const auto secondBefore = second;
     auto children = GA::arithmeticCrossover(first, second);
@@ -33,7 +42,10 @@ int main() {
     second[0][0] = first[0][0];
     check(GA::arithmeticCrossover(first, second)[0][0][0] == first[0][0], "Media sem overflow");
     expectError([&] { GA::arithmeticCrossover({}, second); });
-    check(GA::mutationProbability == 1.0 / (Action::Count * Hormone::Count), "Probabilidade");
+    check(geneCount == PrimitiveAction::Count + ActiveAction::Count * Hormone::Count, "Gene count");
+    check(GA::mutationProbability == 1.0 / geneCount, "Probabilidade");
+    // A chromosome in the old shape (no instinct row) is rejected.
+    expectError([&] { GA::arithmeticCrossover(Chromosome(ActiveAction::Count, std::vector<double>(Hormone::Count)), second); });
     const auto unmutated = children[0];
     GA::mutate(children[0], 0.0, generator);
     check(children[0] == unmutated, "Sigma zero");

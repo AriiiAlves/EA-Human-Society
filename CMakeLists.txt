@@ -16,6 +16,7 @@ find_package(SDL2 REQUIRED)
 add_executable(run
     src/main.cpp
     src/Human.cpp
+    src/Actions.cpp
 )
 
 # Link SDL2 to the target
@@ -29,9 +30,18 @@ add_executable(test_hormones tests/test_hormones.cpp)
 target_include_directories(test_hormones PRIVATE include)
 add_test(NAME hormones COMMAND test_hormones)
 
-add_executable(test_utility_ai tests/test_utility_ai.cpp src/Human.cpp)
+add_executable(test_utility_ai tests/test_utility_ai.cpp src/Human.cpp src/Actions.cpp)
 target_include_directories(test_utility_ai PRIVATE include)
 add_test(NAME utility_ai COMMAND test_utility_ai)
+
+add_executable(test_actions tests/test_actions.cpp src/Human.cpp src/Actions.cpp)
+target_include_directories(test_actions PRIVATE include)
+add_test(NAME actions COMMAND test_actions)
+
+add_executable(test_environmental tests/test_environmental.cpp src/Human.cpp
+                                  src/Actions.cpp)
+target_include_directories(test_environmental PRIVATE include)
+add_test(NAME environmental COMMAND test_environmental)
 
 add_test(NAME application_runs COMMAND run)
 
