@@ -81,7 +81,7 @@ void activeActionStimulus(Human &human, int action){
             // reflex is slower than the act itself: under 3 min (5.4).
             human.setActionDuration(15);
             // The reflex was measured after 24 h without water (5.4), so it scales with
-            // the dehydration before the drink: none where thirst starts (thirstThreshold),
+            // the dehydration before the drink: none at the normal water, where thirst starts (thirstThreshold),
             // full where the dehydration response of vasopressin is full (vasopressin
             // threshold minus dehydrationRange). A hydrated individual who drinks does not
             // push vasopressin below its baseline.  M (full) / A (scaling)

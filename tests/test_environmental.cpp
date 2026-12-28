@@ -288,14 +288,14 @@ int main() {
     }
 
     // (6.5) Calor: o suor desidrata, o L/kg cai e puxa a vasopressina.
-    // A sede é uma pulsão contínua a partir de 281 mOsm/kg, não um gatilho.
+    // A sede é uma pulsão contínua a partir do normal (0,6 L/kg), não um gatilho.
     const Condition heat{12 * hour, 400.0, 40.0};
     check(near(isolate(heat, 8, Hormone::Vasopressin),
                percentOfH0(20.0), 0.1), "Vasopressina no calor");
     {
         Human dry;
         prepare(dry, heat);
-        check(std::abs(dry.getThirsty() - 0.6) < 0.01, "Sede no basal");
+        check(dry.getThirsty() == 0.0, "No thirst at the normal water");
         for (long minute = 0; minute < 240; ++minute) {
             dry.updateEnviron();
             dry.updateHormones(step);
@@ -309,15 +309,23 @@ int main() {
     {
         Human body;
         check(std::abs(body.getWaterPerKg() - 0.6) < 1e-12, "Comeca em 0,6 L/kg");
-        check(std::abs(body.getThirsty() - 0.6) < 0.01, "Sede basal de 0,6 cm");
+        check(body.getThirsty() == 0.0, "Hydrated: thirst 0");
         check(body.getBody().activity == Activity::Normal, "Comeca em atividade normal");
     }
-    // Os limiares vieram da osmolalidade: a sede comeca logo acima do normal e a
-    // vasopressina, logo abaixo. As duas respostas sao continuas, sem estados.
+    // A sede comeca no normal (fixada ali, para que hidratado seja sede 0) e a
+    // vasopressina, logo abaixo (285 mOsm/kg). As duas respostas sao continuas.
     {
         Human body;
-        check(BodyActivity::thirstThreshold > BodyActivity::normalWaterPerKg,
-              "Sede comeca acima do normal");
+        check(BodyActivity::thirstThreshold == BodyActivity::normalWaterPerKg,
+              "Thirst starts at the normal water");
+        // Drive 1 of thirst at the loss of 2% of body mass, where health starts to fall.
+        BodyVars two = body.getBody();
+        two.bodyWaterL = BodyActivity::dehydrationHealthOnset;
+        two.bodyKg = 1.0;
+        Human lost(body);
+        lost.setBody(two);
+        check(near(lost.getThirsty() / BodyActivity::thirstScaleCm, 1.0, 1e-12), "Thirst drive 1 at 2% lost");
+        check(near(BodyActivity::thirstScaleCm, 2.83, 1e-3), "Thirst scale 2.83 cm");
         check(BodyActivity::vasopressinThreshold < BodyActivity::normalWaterPerKg,
               "Vasopressina comeca abaixo do normal");
         BodyVars low = body.getBody();
@@ -412,8 +420,14 @@ int main() {
         Human body;
         check(body.getBody().glycogenKcal == BodyActivity::glycogenMaxKcal, "Comeca com glicogenio cheio");
         check(body.getBody().fatKg == BodyActivity::normalFatKg, "Comeca com a gordura normal");
-        // Empty stomach (Q = 0) and full glycogen: the stomach part alone, 1.
-        check(body.getHungry() == 1.0, "Empty stomach, full glycogen: hunger 1");
+        // Empty stomach (Q = 0) and full glycogen: the stomach part alone, 0.5.
+        check(body.getHungry() == 0.5, "Empty stomach, full glycogen: hunger 0.5");
+        // Hunger 1 with half of the glycogen, where starvation starts to take health.
+        Human halfway;
+        BodyVars half = halfway.getBody();
+        half.glycogenKcal = BodyActivity::fastingOnset * BodyActivity::glycogenMaxKcal;
+        halfway.setBody(half);
+        check(halfway.getHungry() == 1.0, "Hunger drive 1 where starvation starts");
         check(body.getBaseline()[Hormone::Leptin] == H0, "Leptina basal com gordura normal");
     }
     // Cada atividade gasta MET x peso por hora. Com o glicogênio cheio, ele paga
@@ -469,12 +483,12 @@ int main() {
             if (minute == 120 * 60) cortisolAt120 = change(Hormone::Cortisol);
         }
         check(std::abs(leptinAt24) < percentOfH0(1.0), "Um dia sem comer ainda nao e jejum");
-        // After a day, half of the glycogen is still there: only the stomach part.
-        check(hungerAt24 > 0.99 && hungerAt24 < 1.1, "Hunger after one day without food");
+        // After a day, a little more than half of the glycogen is left: just below 1.
+        check(hungerAt24 > 0.9 && hungerAt24 < 1.0, "Hunger after one day without food");
         check(near(leptinAt72, percentOfH0(-70.0 / 3.0), 0.05), "Leptina -70% em 72 h");
         check(near(cortisolAt120, percentOfH0(80.0 / 4.0), 0.1), "Cortisol +80% em 5 dias");
         check(ghrelinChange == 0.0, "Jejum nao sobe a grelina");
-        check(fasting.getHungry() > 1.85, "High hunger after 5 days");
+        check(fasting.getHungry() > 1.4, "High hunger after 5 days");
     }
     // A leptina acompanha a gordura: 10% menos gordura é 10% menos leptina,
     // ou 3,3% de H0.
@@ -498,8 +512,9 @@ int main() {
         check(hungry.getBody().glycogenKcal == BodyActivity::mealKcal * BodyActivity::carbShare,
               "Carboidratos vao para o glicogenio");
         check(std::abs(storedKcal(hungry) - before - BodyActivity::mealKcal) < 1e-6, "A refeicao inteira e guardada");
-        // The stomach part goes to almost 0; the missing glycogen stays (0.55).
-        check(hungry.getHungry() < 0.6, "Eating silences hunger");
+        // The stomach part goes to almost 0; the missing glycogen stays (0.775).
+        const double stillMissing = 1.0 - hungry.getBody().glycogenKcal / BodyActivity::glycogenMaxKcal;
+        check(hungry.getHungry() - stillMissing < 0.01, "Eating silences hunger");
 
         Human full;
         activeActionStimulus(full, ActiveAction::Eat);
@@ -538,14 +553,16 @@ int main() {
         }
         check(std::abs(minutes - 108.0 * std::log(q / 2.0)) <= 1.0, "Next meal after about 322 min");
         check(minutes > 300 && minutes < 340, "Callahan: 321 min for a third of the day");
-        // The stomach part falls with the square of Q: at Q = 4 it is 1 / (1 + 4).
+        // The stomach part falls with the square of Q: at Q = 4 it is 0.5 / (1 + 4).
         Human q4;
         BodyVars body = q4.getBody();
         body.satiety = 4.0;
         q4.setBody(body);
-        check(near(q4.getHungry(), 0.2, 1e-12), "Hunger 1 / (1 + (Q / 2)^2)");
-        // At Q = 2 the stomach part of hunger is 1 / (1 + 1) = 0.5.
-        check(eater.getHungry() > 0.5 && eater.getHungry() < 0.52, "Hunger half back at Q = 2");
+        check(near(q4.getHungry(), 0.1, 1e-12), "Hunger 0.5 / (1 + (Q / 2)^2)");
+        // At Q = 2 the stomach part of hunger is 0.5 / (1 + 1) = 0.25, plus the
+        // glycogen spent since the meal.
+        const double spent = 1.0 - eater.getBody().glycogenKcal / BodyActivity::glycogenMaxKcal;
+        check(near(eater.getHungry() - spent, 0.25, 0.01), "Stomach part half back at Q = 2");
     }
     // Tiredness: it rises during effort and recovers after it.
     {
@@ -596,7 +613,7 @@ int main() {
         for (long minute = 0; minute < 60; ++minute) starving.updateEnviron();
         check(starving.getBody().glycogenKcal >= 0.0, "Glicogenio nao fica negativo");
         check(starving.getBody().fatKg == 0.0, "Gordura nao fica negativa");
-        check(starving.getHungry() <= 2.0, "Hunger at most 2");
+        check(starving.getHungry() <= 1.5, "Hunger at most 1.5");
     }
 
     // Health (healthMonitor): dehydration and starvation take a little every second,

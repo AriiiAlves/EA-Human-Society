@@ -75,7 +75,8 @@ void Human::instinctBehavior() {
 	validateChromosome(cromossomial);
 	const std::vector<double>& gains = cromossomial[instinctRow];
 
-	// Each drive is 0 with no need, 1 at the normal daily need, and more when late.
+	// Each drive is 0 with no need, 1 where putting it off starts to cost, and more
+	// when late: the same urgency for all (see BodyActivity.h, Instinct drives).
 	const double celsius = this->environVars.temperature;
 	double drives[PrimitiveAction::Count];
 	drives[PrimitiveAction::Sleep]       = getSleepy();
@@ -378,13 +379,13 @@ double Human::getThirsty() const {
 }
 
 double Human::getHungry() const {
-    // Silenced by the satiety of the last meal: 1 with an empty stomach.
+    // Silenced by the satiety of the last meal: 0.5 with an empty stomach.
     const double half = this->bodyVars.satiety / BodyActivity::satietyHungerHalf;
-    const double stomach = 1.0 / (1.0 + half * half);
-    // Missing glycogen: 0 while half of it is left, 1 when it is empty.
+    const double stomach = BodyActivity::stomachHungerShare / (1.0 + half * half);
+    // Missing glycogen: 0 when full, 0.5 at half (where starvation starts to cost,
+    // so an empty stomach there is hunger 1), 1 when it is empty.
     const double glycogen = this->bodyVars.glycogenKcal / BodyActivity::glycogenMaxKcal;
-    const double missing = std::clamp(
-        (BodyActivity::fastingOnset - glycogen) / BodyActivity::fastingOnset, 0.0, 1.0);
+    const double missing = std::clamp(1.0 - glycogen, 0.0, 1.0);
     return stomach + missing;
 }
 

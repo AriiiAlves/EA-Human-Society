@@ -83,9 +83,9 @@ public:
 	// takeAction()) plus the pressure of the drives (the hypothalamus) on it:
 	//   pressure = 25 x gain x drive^2   (gain: row instinctRow, clamped to 0.5-1.5)
 	//   Sleep   <- getSleepy()            Eat     <- getHungry()
-	//   Drink   <- getThirsty() / 10 cm   Rest    <- tiredness
+	//   Drink   <- getThirsty() / 2.83 cm Rest    <- tiredness
 	//   Shelter <- cold + heat
-	// A drive is 1 at the normal daily need. The highest score wins; a tie goes to
+	// A drive is 1 where putting the need off starts to cost: the same urgency for all. The highest score wins; a tie goes to
 	// the lower id. The drives never choose alone: an action worth enough still wins.
 	// Does nothing while an action lasts, so sleep blocks everything until it ends.
 	void instinctBehavior();
@@ -170,15 +170,18 @@ public:
 	const bool isActionActive() const { return this->actionRemainingSeconds > 0; }
 
 	// GET (Environment)
-	// Thirst in cm on a visual analogue scale. Grows continuously above 281 mOsm/kg.
+	// Thirst in cm on a visual analogue scale. 0 at the normal 0.6 L/kg, then grows
+	// continuously as the water falls (0.3 cm per mOsm/kg).
 	double getThirsty() const;
 	// Body water per kg of body mass. Normal: 0.6. Thirst and vasopressin read it.
 	double getWaterPerKg() const;
-	// Hunger, from 0 to 2. Two parts, each from 0 to 1:
-	//   1 / (1 + (Q / 2)^2): silenced by a meal, back near 1 a few hours later
-	//   missing glycogen:    0 while half is left, 1 when it is empty
-	// The first fits the meal intervals of Callahan 2004. The second follows Flatt
-	// (1987): food intake tracks glycogen rather than the overall energy balance.
+	// Hunger, from 0 to 1.5. Two parts:
+	//   0.5 / (1 + (Q / 2)^2): silenced by a meal, back near 0.5 a few hours later
+	//   missing glycogen:      1 - glycogen fraction (0 full, 0.5 at half, 1 empty)
+	// 1 is an empty stomach with half of the glycogen left, where starvation starts
+	// to cost (see BodyActivity.h, Instinct drives). The first part fits the meal
+	// intervals of Callahan 2004. The second follows Flatt (1987): food intake tracks
+	// glycogen rather than the overall energy balance.
 	double getHungry() const;
 	// Sleepiness, from Process S and the 24 h clock: 1 when S reaches the upper
 	// threshold (falls asleep), 0 when it falls to the lower one (wakes up). It goes

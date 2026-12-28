@@ -126,7 +126,7 @@ int main() {
     // osmótica, com latência menor que 3 min e vale aos 9 min. Foi medido em
     // pessoas desidratadas, então a força segue a desidratação antes do gole:
     // cheia com a resposta de desidratação cheia (0,5933 L/kg), nenhuma onde a
-    // sede começa (0,6017 L/kg).
+    // sede começa (0,6 L/kg, o normal).
     {
         const double full = BodyActivity::vasopressinThreshold - BodyActivity::dehydrationRange;
         const auto dry = run(ActiveAction::Drink, 2 * 60, full - 0.01);
@@ -141,15 +141,8 @@ int main() {
         check(reaches(run(ActiveAction::Drink, 2 * 60, middle)[Hormone::Vasopressin], 0.0375, false),
               "Meio reflexo no meio da faixa");
 
-        // Hidratado (0,6 L/kg), o reflexo é fraco: cerca de um quinto.
-        const auto normal = run(ActiveAction::Drink, 2 * 60);
-        const double share = (BodyActivity::thirstThreshold - BodyActivity::normalWaterPerKg) /
-                             (BodyActivity::thirstThreshold - full);
-        check(share > 0.15 && share < 0.25, "Hidratado esta perto do inicio da sede");
-        check(reaches(normal[Hormone::Vasopressin], 0.075 * share, false),
-              "Reflexo fraco quando hidratado");
-        check(-normal[Hormone::Vasopressin] < -dry[Hormone::Vasopressin] / 3.0,
-              "Desidratado tem reflexo mais forte");
+        // Hidratado (0,6 L/kg), sem sede: sem reflexo.
+        onlyTouches(run(ActiveAction::Drink, 2 * 60), {});
 
         // Sem sede, sem reflexo; a água entra mesmo assim.
         onlyTouches(run(ActiveAction::Drink, 2 * 60, BodyActivity::thirstThreshold), {});

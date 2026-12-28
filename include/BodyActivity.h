@@ -147,7 +147,11 @@ namespace BodyActivity {
     // needed anywhere. They are a straight line around 0.6 L/kg; the real curve
     // bends, so deep dehydration reads up to ~7% low.  D
     inline constexpr double vasopressinThreshold = 0.5983; // 285 mOsm/kg
-    inline constexpr double thirstThreshold = 0.6017;      // 281 mOsm/kg
+    // Thirst starts at the normal water (283 mOsm/kg), not at the measured 281: with
+    // 281, the normal individual already felt 0.6 cm of thirst, and the kidneys, which
+    // bring the water back to normal, kept it there. Someone who drinks while thirsty
+    // never stopped. Fixed here, so thirst is 0 when hydrated.  M (slope) / A (threshold)
+    inline constexpr double thirstThreshold = normalWaterPerKg; // 283 mOsm/kg
     inline constexpr double thirstSlope = 353.75;          // cm per L/kg (0.3 per mOsm/kg)
     // Dehydration raises vasopressin by up to +120% (measured).
     // Assumption: the full response is 0.005 L/kg below the threshold (6 mOsm/kg).
@@ -253,7 +257,7 @@ namespace BodyActivity {
     //   gain   = 14.6 + 75.2 x (meal kcal / daily kcal)   least squares on the 3 points  D
     //   below 7.5% of the day the gain falls in a straight line to 0             A
     //   Q fades as exp(-t / 108 min)                                             D
-    //   hunger = 1 / (1 + (Q / 2)^2) + missing glycogen    (getHungry)            D/A
+    //   hunger = 0.5 / (1 + (Q / 2)^2) + missing glycogen  (getHungry)            D/A
     // 108 min and Q = 2 fit the 3 intervals: 108 x ln(Q / 2) = 250, 280, 322 min.
     // Callahan found that the recovery of ghrelin did not predict the next meal, so
     // Q stands for satiety in general, not for ghrelin alone.
@@ -263,6 +267,9 @@ namespace BodyActivity {
     inline constexpr double smallMealShare = 0.075;
     inline constexpr double satietyFadeMinutes = 108.0;
     inline constexpr double satietyHungerHalf = 2.0;
+    // Share of hunger that an empty stomach gives on its own (see Instinct drives):
+    // an empty stomach is a meal time, not yet a cost.  A
+    inline constexpr double stomachHungerShare = 0.5;
     // Meals add up, but Q cannot take away more than all the ghrelin baseline:
     // at 100 the next meal comes 108 x ln(50) = 7 h later.  A
     inline constexpr double satietyMax = 100.0;
@@ -270,13 +277,20 @@ namespace BodyActivity {
 
     // ---- Instinct drives (Human::instinctBehavior) ---------------------------
 
-    // Each drive is a number near 0 when nothing is needed and near 1 or more when
-    // the need is strong. Hunger (0 to 2) and sleepiness are above.
-
-    // Thirst: getThirsty() is in cm of a visual analogue scale, which is 10 cm long.
-    // 10 cm is 0.028 L/kg below the thirst threshold (0.573 L/kg): for the standard
-    // individual, 4.4 L of water lost, or 6% of body mass.  M (scale)
-    inline constexpr double thirstScaleCm = 10.0;
+    // Every drive means the same urgency: 0 with no need, and 1 where putting it off
+    // starts to cost (the body or the health begins to pay). More than 1 is late.
+    //   Sleep   getSleepy() 1 at the upper threshold of Process S, about 16-17 h
+    //           awake: after 17-19 h without sleep, performance is as poor as with
+    //           0.05% of blood alcohol (Williamson 2000).  M
+    //   Hunger  getHungry() 1 with an empty stomach and half of the glycogen left,
+    //           where starvation starts to take health (fastingOnset). 0.5 is an
+    //           empty stomach with full glycogen (a meal time); 1.5 is no glycogen.
+    //   Thirst  getThirsty() / thirstScaleCm: 1 at the loss of 2% of body mass,
+    //           where performance falls and dehydration takes health (see Health).
+    //   Cold    1 at 0 C, where the core cooled to 35.9 C, near hypothermia (35 C).
+    //   Heat    1 at 40 C, mild hyperthermia (see temperatureEffects).
+    //   Rest    tiredness 1 at sustained near-maximal effort (an assumption).
+    // thirstScaleCm is defined in the Health section, next to the 2% it reads.
 
     // Tiredness: the physical fatigue of effort, from 0 (rested) to 1. It moves
     // towards the share of effort of the current activity:
@@ -288,8 +302,9 @@ namespace BodyActivity {
     inline constexpr double tirednessRecoveryMinutes = 20.0;
 
     // Cold: 0 at the lower critical temperature (22 C, Brychta 2024), where the body
-    // starts to make heat, and 1 at 0 C, where the core cooled to 35.9 C (Costa 2010).
-    // Heat: 0 where sweating starts (sweatOnset) and 1 where it is full (sweatFull).
+    // starts to make heat, and 1 at 0 C, where the core cooled to 35.9 C (Costa 2010),
+    // near hypothermia. Heat: 0 where sweating starts (sweatOnset) and 1 where it is
+    // full (sweatFull, 40 C), mild hyperthermia.
     // A straight line between the two ends.  M (ends) / A (line)
     inline constexpr double coldOnset = 22.0;
     inline constexpr double coldFull = 0.0;
@@ -302,12 +317,16 @@ namespace BodyActivity {
     // Dehydration: health per second for each L/kg below 0.592 L/kg, the loss of 2% of
     // body mass (1.4 L in 70 kg) where performance starts to fall (ACSM 2007, spec
     // [57]). Above it nothing is lost: a night without drinking (~0.4 L) and mild
-    // thirst cost no health. (The thirst threshold, 0.6017, was not used: the normal
-    // 0.6 L/kg is already below it, and a regular drinker would lose ~0.8 per day.)
+    // thirst cost no health. (The thirst threshold, 0.6 L/kg, was not used: a regular
+    // drinker goes a little below it many times a day, and would lose ~0.8 per day.)
     // With no water at Normal activity and 22 C, health reaches 0 after 96 h (4 days),
     // with 16.5% of body mass lost (0.521 L/kg). Survival without water is usually
     // put at 3 to 5 days; there is no controlled human measure.  M (onset) / A (rate)
     inline constexpr double dehydrationHealthOnset = 0.592;
+    // Thirst drive scale: the thirst at that loss, 353.75 x (0.6 - 0.592) = 2.83 cm
+    // (was 10 cm, the whole visual scale: 6% of body mass, about 36 h without water,
+    // long after health starts to fall at about 11 h).  M
+    inline constexpr double thirstScaleCm = thirstSlope * (thirstThreshold - dehydrationHealthOnset);
     inline constexpr double dehydrationHealthPerSecond = 0.0098;
     // Starvation: health per second when the glycogen is empty, in proportion to the
     // glycogen missing below half (the second part of getHungry()). Nothing is lost

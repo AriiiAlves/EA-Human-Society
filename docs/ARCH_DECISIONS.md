@@ -418,6 +418,8 @@ sede (cm, escala visual) = 0,3 · (osmolalidade − 281)   r = 0,92   M
   um gatilho.
 - **Limite:** é uma reta em torno de 0,6 L/kg. A curva real se dobra; em
   desidratação profunda a leitura fica até cerca de 7% baixa.
+- **Mudança:** o limiar da sede foi depois fixado no normal (0,6 L/kg); ver D-7.8.
+  A inclinação medida continua.
 - **Valor normal de 283:** escolhido entre os dois limiares (**A**). Para
   comparação, o nível de decisão para desidratação é 301 ± 5 mOsm/kg (Cheuvront
   2010).
@@ -459,10 +461,10 @@ sede (cm, escala visual) = 0,3 · (osmolalidade − 281)   r = 0,92   M
 
 - **Decisão:** cada `Drink` adiciona 0,2 L de água e 0,2 kg de massa, e aplica uma
   queda de vasopressina de até 45% (força 0,075) com latência de 3 min e pico em 9 min.
-  A força é multiplicada pela desidratação **antes** do gole: 0 em 0,6017 L/kg ou mais
-  (limiar da sede), 1 em 0,5933 L/kg ou menos (limiar da vasopressina menos a faixa de
-  desidratação, onde o platô de desidratação é cheio), linear entre os dois. Em 0,6 L/kg
-  vale cerca de 0,2.
+  A força é multiplicada pela desidratação **antes** do gole: 0 em 0,6 L/kg ou mais
+  (limiar da sede, o normal, D-7.8), 1 em 0,5933 L/kg ou menos (limiar da vasopressina
+  menos a faixa de desidratação, onde o platô de desidratação é cheio), linear entre
+  os dois. Hidratado não há reflexo (antes, com o limiar em 0,6017, valia cerca de 0,2).
 - **Por quê:** a vasopressina cai em minutos após beber, muito antes da
   osmolalidade mudar (30 a 60 min). Sem esse reflexo, o indivíduo continuaria
   bebendo por cerca de 30 min depois de hidratado (spec, seção 5.4).
@@ -476,14 +478,30 @@ sede (cm, escala visual) = 0,3 · (osmolalidade − 281)   r = 0,92   M
 - **Descartado:** constante nova para a faixa do reflexo (os dois limiares já
   existentes bastam); função nova (pedido: fazer tudo em `activeActionStimulus`).
 - **Código:** `case ActiveAction::Drink` em [Actions.cpp](../src/Actions.cpp).
-- **Teste:** reflexo cheio desidratado, metade no meio da faixa, cerca de um quinto
-  em 0,6 L/kg, nenhum a partir de 0,6017 L/kg
+- **Teste:** reflexo cheio desidratado, metade no meio da faixa, nenhum a partir de
+  0,6 L/kg
   ([test_actions.cpp](../tests/test_actions.cpp)).
 
 ### D-7.7 Limite de desempenho
 
 - **Referência:** perda acima de 2% da massa por falta de água prejudica o
-  desempenho (ACSM 2007 [57]). Ainda não usado; candidato para a perda de vida.
+  desempenho (ACSM 2007 [57]). Usado no início da perda de vida (D-9.6) e no
+  impulso 1 da sede (D-12.8).
+
+### D-7.8 Sede zero no normal
+
+- **Decisão:** `thirstThreshold = normalWaterPerKg` (0,6 L/kg, 283 mOsm/kg), em vez
+  dos 281 mOsm/kg medidos (0,6017 L/kg). A inclinação medida (0,3 cm por mOsm/kg)
+  continua.
+- **Por quê:** com 281, o indivíduo hidratado já sentia 0,6 cm de sede, e os rins,
+  que trazem a água de volta a 0,6 (D-7.5), o mantinham ali. Quem bebe "enquanto tem
+  sede" nunca parava: na simulação, um gole a cada poucos minutos, para sempre
+  ([HUMAN_OVERVIEW.pdf](HUMAN_OVERVIEW.pdf), 3.3; P-54). Pedido do usuário.
+- **Consequências:** hidratado, `getThirsty()` = 0; beber hidratado não dispara o
+  reflexo da vasopressina (D-7.6); a escala do impulso da sede é 2,83 cm (D-12.8).
+- **Etiqueta:** **M** na inclinação, **A** no limiar.
+- **Teste:** "Thirst starts at the normal water", "Hydrated: thirst 0"
+  ([test_environmental.cpp](../tests/test_environmental.cpp)).
 
 ---
 
@@ -632,9 +650,13 @@ sede (cm, escala visual) = 0,3 · (osmolalidade − 281)   r = 0,92   M
   (P-2). A volta da saciedade (D-8.13) já faz a grelina subir depois de cada
   refeição.
 
-### D-8.11 `getHungry`: estômago e glicogênio, de 0 a 2
+### D-8.11 `getHungry`: estômago e glicogênio, de 0 a 1,5
 
-- **Decisão (substitui a versão de 0 a 100):**
+- **Decisão atual (D-12.8):** `getHungry() = 0,5 / (1 + (Q / 2)²) + (1 − glicogênio /
+  máximo)`. O estômago vazio vale 0,5; o glicogênio soma 0,5 pela metade e 1 vazio.
+  Então 1 = estômago vazio com metade do glicogênio, onde o jejum começa a tirar
+  vida. A versão abaixo, de 0 a 2, foi substituída por essa calibração.
+- **Versão anterior (substituía a de 0 a 100):**
   `getHungry() = 1 / (1 + (Q / 2)²) + falta`, com
   `falta = clamp((0,5 − glicogênio / máximo) / 0,5, 0, 1)`.
 - **Por quê:** a versão antiga só subia com o glicogênio, e o indivíduo levava cerca
@@ -848,15 +870,15 @@ perda por passo = (0,0098 × max(0; 0,592 − L/kg)
 - **Desidratação:** começa em 0,592 L/kg, a perda de 2% da massa (1,4 L em 70 kg), onde
   o desempenho começa a cair (ACSM 2007 [57], D-7.7). Assim, a noite sem beber
   (cerca de 0,4 L) e a sede leve não custam vida.
-  - **Descartado:** o limiar da sede (0,6017). O normal de 0,6 L/kg já fica abaixo
-    dele: quem bebe normalmente perderia cerca de 0,8 por dia e morreria em uns 4
-    meses. Também foi considerado o normal (0,6), mais rígido.
+  - **Descartado:** o limiar da sede (era 0,6017; hoje 0,6, D-7.8). Quem bebe
+    normalmente passa um pouco abaixo dele várias vezes por dia: perderia cerca de
+    0,8 por dia e morreria em uns 4 meses.
   - **Calibração (A):** sem água, em atividade `Normal` a 22 °C, a vida chega a 0 em
     96 h (4 dias), com 16,5% da massa perdida (0,521 L/kg). A sobrevivência sem água
     costuma ser posta entre 3 e 5 dias; não há medida humana controlada. Como a
     perda cresce com a desidratação, a vida cai cada vez mais rápido.
-- **Fome:** proporcional à falta de glicogênio abaixo da metade (a segunda parte de
-  `getHungry`, D-8.11). Quem come normalmente nunca perde vida; quem jejua começa
+- **Fome:** proporcional à falta de glicogênio abaixo da metade (a segunda parte da
+  versão anterior de `getHungry`, D-8.11). Quem come normalmente nunca perde vida; quem jejua começa
   depois de cerca de 26 h.
   - **Descartado:** `getHungry` inteiro (o estômago vazio entre refeições tiraria
     vida todo dia) e a gordura perdida.
@@ -1159,7 +1181,7 @@ pressão    = K × ganho × max(impulso, 0)²,   K = 25,   ganho limitado a [0,5
 |---|---|---|
 | `Sleep` | `getSleepy()` (D-9.5) | `Sleep` |
 | `Eat` | `getHungry()` (D-8.11) | `Eat` |
-| `Drink` | `getThirsty() / 10 cm` | `Drink` |
+| `Drink` | `getThirsty() / 2,83 cm` (D-12.8) | `Drink` |
 | `Rest` | cansaço (D-12.6) | `Rest` |
 | `ShelterCold` | frio (D-12.7) | `Shelter` |
 | `ShelterHeat` | calor (D-12.7) | `Shelter` |
@@ -1169,16 +1191,17 @@ pressão    = K × ganho × max(impulso, 0)²,   K = 25,   ganho limitado a [0,5
   (`Active`) passava a escolha à Utility AI. O usuário trocou pela pressão, para o
   indivíduo ter liberdade de fazer outra coisa e ir sendo cada vez mais pressionado.
   Assim, o limiar de cada impulso e o `Active` deixaram de ser necessários.
-- **Impulso 1 = necessidade normal do dia.** Por isso a fome entra sem o fator 2 da
-  primeira versão, e o fator 0,4 ("o sono abafa a fome", que não agia) saiu.
+- **Impulso 1 = início do dano** (D-12.8; antes era "necessidade normal do dia", o
+  que deixava a sede e a fome com urgências diferentes). O fator 0,4 da proposta ("o
+  sono abafa a fome", que não agia) saiu.
 - **Ao quadrado:** numa simulação só do sono, com ações valendo de 0,4 a 1,0, a
   pressão linear tinha um teto (cerca de 1,86) e, com uma tarefa valendo 2, o
   indivíduo não dormiu em 6 dias; ao quadrado, cedeu entre 19 e 40 h acordado
   (simulação da proposta, não do código).
 - **K = 25 (D):** com os pesos sorteados em [−12,8; 12,7], a nota da melhor das 12
   ações fica à frente de uma ação qualquer por 25 na mediana (Monte Carlo em
-  repouso, 20 000 indivíduos: P75 37, P90 48, P99 67). O indivíduo mediano cede à
-  necessidade normal; o P90 cede em impulso 1,39, e o P99 em 1,63. Escolhido pelo
+  repouso, 20 000 indivíduos: P75 37, P90 48, P99 67). O indivíduo mediano cede
+  quando a necessidade começa a custar; o P90 cede em impulso 1,39, e o P99 em 1,63. Escolhido pelo
   usuário entre três opções (normalizar a nota ou limitar os pesos foram as outras).
   Se a evolução aumentar os pesos das ações, o instinto passa a pesar menos.
 - **Ganhos:** sorteados em [0,5; 1,5] e limitados a essa faixa ao ler: criam
@@ -1187,11 +1210,8 @@ pressão    = K × ganho × max(impulso, 0)²,   K = 25,   ganho limitado a [0,5
 - **Sono:** continua bloqueando tudo até a sonolência zerar (D-9.5), então a inércia
   da proposta (+0,85 enquanto dorme) não é necessária. **Sem colapso:** quem tem uma
   ação valendo o bastante pode ficar acordado indefinidamente (escolha do usuário).
-- **Sede / 10 cm:** a escala visual de sede tem 10 cm. 10 cm são 0,028 L/kg abaixo do
-  limiar de sede (0,573 L/kg): no indivíduo padrão, 4,4 L de água a menos, ou 6% da
-  massa, bem além dos 2% do limite de desempenho (D-7.7). Impulso 1 na sede é,
-  portanto, muito mais urgente que impulso 1 na fome (P-29). **M** na escala, **A** no
-  uso como impulso.
+- **Sede:** era `/ 10 cm` (a escala visual inteira: 6% da massa, ~36 h sem beber,
+  muito depois de a vida começar a cair). Hoje `/ 2,83 cm`, os 2% da massa (D-12.8).
 - **Frio e calor:** dois impulsos com ganhos próprios que somam na mesma ação. Hoje
   `Shelter` não muda a temperatura, então a pressão não cai (P-23).
 - **Não adotado (da proposta):** tirar da soma os hormônios que já formam o
@@ -1264,6 +1284,33 @@ pressão    = K × ganho × max(impulso, 0)²,   K = 25,   ganho limitado a [0,5
 - **Etiqueta:** **M** nas pontas, **A** na reta.
 - **Código:** `coldOnset`, `coldFull`, `sweatOnset`, `sweatFull`.
 
+### D-12.8 Calibração: impulso 1 = início do dano, para todos
+
+- **Decisão (escolha do usuário entre "início do dano", "necessidade normal do dia"
+  e "mesmo tempo de privação"):** cada impulso vale 0 sem necessidade e **1 onde
+  adiar começa a custar**, com âncoras medidas. Assim, 1 é a mesma urgência em todos
+  e um ganho de 1 tem o mesmo peso em todos.
+
+| Impulso | 1 quando | Âncora | Mudou? |
+|---|---|---|---|
+| Sono | sonolência 1: limiar superior do Processo S, ~16–17 h acordado | Após 17–19 h sem dormir, o desempenho fica igual ou pior que com 0,05% de álcool no sangue (Williamson 2000 †) **M** | Não |
+| Fome | estômago vazio e metade do glicogênio (~26 h sem comer) | Onde o jejum começa a tirar vida (D-9.6). 0,5 = estômago vazio com glicogênio cheio (hora de refeição); 1,5 = glicogênio vazio **A** | Sim: era 1 com o estômago vazio (~5 a 7 h depois de comer) |
+| Sede | 2% da massa a menos (0,592 L/kg): 2,83 cm, ~11 h sem beber | Onde o desempenho cai (ACSM 2007 [57]) e a desidratação tira vida (D-9.6) **M** | Sim: era 10 cm (6% da massa, ~36 h) |
+| Frio | 0 °C | Núcleo a 35,9 °C (Costa 2010), perto da hipotermia (35 °C) **M** | Não |
+| Calor | 40 °C | Hipertermia leve (D-6) **M/A** | Não |
+| Cansaço | esforço quase máximo sustentado | Sem medida **A** | Não (fora do pedido) |
+
+- **Código:** `thirstScaleCm = thirstSlope × (thirstThreshold − dehydrationHealthOnset)`
+  e `stomachHungerShare` = 0,5 em [BodyActivity.h](../include/BodyActivity.h);
+  `getHungry` em [Human.cpp](../src/Human.cpp).
+- **Consequência:** só pelo instinto (ganho 1, K = 25), o indivíduo mediano cede a
+  cada necessidade quando ela começa a custar. Comer nos horários normais (impulso
+  ~0,5 a 0,7) e beber antes dos 2% passam a depender da Utility AI ou de ganhos
+  maiores.
+- **Teste:** "Thirst drive 1 at 2% lost", "Hunger drive 1 where starvation starts"
+  ([test_environmental.cpp](../tests/test_environmental.cpp)); escala da pressão com
+  fome 1 ([test_utility_ai.cpp](../tests/test_utility_ai.cpp)).
+
 ---
 
 ## 13. Testes, pendências e problemas conhecidos
@@ -1326,7 +1373,7 @@ pressão    = K × ganho × max(impulso, 0)²,   K = 25,   ganho limitado a [0,5
 | P-26 | **Custos reais:** fome e sede já custam vida (D-9.6). Falta o sono (senão a evolução aprende a ignorar o sono), frio e calor extremos, ameaça, ferimentos e doença | proposta B, D-9.6 |
 | P-27 | **Acordar para comer:** hoje o sono bloqueia tudo | D-12.3 |
 | P-28 | **Queda da grelina em até 1 h,** e não imediata | Cummings 2001 [13], D-8.14 |
-| P-29 | **Calibrar a pressão** contra o valor das outras ações: com atividade valendo 9 o sono escorrega; com 25, come pouco e a sede chega a 11 cm. Com Rest valendo 9 e 5 ações, bebe só com 6 cm de sede, abaixo do início da perda de vida (~3,4 cm), e perde 21 de vida em 5 dias; o horário de dormir só fica estável com ganho do sono 0,5 (deita com sonolência 0,85) | D-12.3, [HUMAN_OVERVIEW.pdf](HUMAN_OVERVIEW.pdf) |
+| P-29 | **Calibrar a pressão** contra o valor das outras ações: com atividade valendo 9 o sono escorrega; com 25, come pouco e a sede chega a 11 cm. Antes da calibração D-12.8, com Rest valendo 9 e 5 ações, bebia só com 6 cm de sede e perdia 21 de vida em 5 dias. Depois dela (1 = início do dano): bebe com 1,7 cm (máximo 2,55 cm), come 2,2 vezes por dia (fome 0,6), vida 100 em 5 dias. Falta: o horário de dormir só fica estável com ganho do sono 0,5 (deita com sonolência 0,85); com 1,0 escorrega (deita às 20h15, 18h05, 16h02, 0h57...) | D-12.3, [HUMAN_OVERVIEW.pdf](HUMAN_OVERVIEW.pdf) |
 | P-30 | **Morte:** o que acontece quando a vida chega a 0 (sair da simulação, contar para o fitness) | D-9.6 |
 | P-31 | **Recuperação da vida:** hoje ela só cai; comer, beber, dormir e `Tend` deveriam devolver | D-9.6 |
 | P-32 | **Chance de morte:** `randomDeath()` em `Probs.h` usa a vida fixa em 35; deve usar `health` | `Probs.h` |
@@ -1351,10 +1398,11 @@ pressão    = K × ganho × max(impulso, 0)²,   K = 25,   ganho limitado a [0,5
 | P-51 | **Gasto de andar:** hoje andar é `Activity::Normal` (1,5 MET); caminhar custa 2,5 a 5 MET e deveria cansar um pouco | D-10.5 |
 | P-52 | **"Não fazer nada":** com os pesos da Utility AI em zero, a fome residual (nunca exatamente 0) sempre vence: come 30 vezes por dia e a gordura dobra em 3 dias. Falta um limiar mínimo de pressão ou um valor-base para Rest | HUMAN_OVERVIEW 6.2 |
 | P-53 | **Cochilos de 1 minuto:** Sleep pode vencer com sonolência perto de 0; ele acorda no passo seguinte e cada despertar soma o pico do cortisol. Pressionar Sleep só acima de um mínimo, ou exigir duração mínima | HUMAN_OVERVIEW 6.2 |
-| P-54 | **Sede no normal:** a sede só zera acima de 0,6017 L/kg, mas os rins puxam para 0,6 (até 1 L/h, qualquer excesso). Quem bebe "enquanto tem sede" nunca para; quem bebe abaixo de 0,6 toma 17 L/dia. Sede zero no normal, ou rins proporcionais ao excesso | HUMAN_OVERVIEW 3.3 |
+| P-54 | ~~Sede no normal~~ **Resolvida:** a sede agora zera no normal (D-7.8). Fica só o detalhe dos rins, que tiram qualquer excesso a 1 L/h: quem bebe sempre que passa de 0,6 L/kg toma 17 L/dia | D-7.8 |
 | P-55 | **Reflexo da vasopressina por gole:** cada Drink de 200 mL dispara um reflexo inteiro; 18 goles seguidos levam a vasopressina a 8. Escalar pelo volume recente ou limitar | D-10.3, HUMAN_OVERVIEW 3.3 |
 | P-56 | **Custo da temperatura:** o frio não aumenta o gasto de energia; o suor do calor é o mesmo dormindo (perde ~10 L numa noite a 38 °C) | D-6, HUMAN_OVERVIEW 4 |
 | P-57 | **Glicose no jejum:** a base da glicose não cai com o glicogênio; só as refeições a mexem | D-8, HUMAN_OVERVIEW 5.1 |
+| P-58 | **Sem limite de estômago:** a saciedade baixa a pressão de Eat (fome 0,01 e pressão 0,0025 vinte minutos depois de comer), mas nada impede outra refeição. Três refeições seguidas: saciedade 99, insulina e glicose em 200, 256 g de gordura em 8 h. Com pesos zero, come 33 vezes por dia. Sugestão: teto de estômago (Eat recusado ou reduzido com `Q` alto) ou custo de comer cheio | D-8.11, HUMAN_OVERVIEW 3.2.1 |
 
 ### Roteiro
 
@@ -1383,7 +1431,7 @@ pendências acima.
    (P-14); cortisol da ameaça (P-13); sobreposição da leptina (P-6); queda da grelina
    em até 1 h (P-28); desidratação reduzindo o gasto (P-10); sede e rins (P-54); reflexo
    da vasopressina por gole (P-55); custo da temperatura (P-56); glicose no jejum
-   (P-57); README (P-49).
+   (P-57); limite de estômago (P-58); README (P-49).
 
 ### Problemas conhecidos no código
 
@@ -1459,6 +1507,11 @@ conferidos no PubMed.
   [doi:10.1530/eje.0.1460203](https://doi.org/10.1530/eje.0.1460203) †
 
 ### Sono, saciedade e decisão
+
+- Williamson AM, Feyer AM. Moderate sleep deprivation produces impairments in
+  cognitive and motor performance equivalent to legally prescribed levels of alcohol
+  intoxication. *Occup Environ Med* 2000;57:649–55.
+  [doi:10.1136/oem.57.10.649](https://doi.org/10.1136/oem.57.10.649) †
 
 - Callahan HS, Cummings DE, Pepe MS, et al. Postprandial suppression of plasma
   ghrelin level is proportional to ingested caloric load but does not predict

@@ -137,11 +137,13 @@ int main() {
         check(instinct(calm) == "rest", "No need: the Utility AI chooses");
         check(instinct(calm).empty(), "Busy: no decision");
 
-        // Scale: an empty stomach with full glycogen is hunger 1, pressure 25 x 1 x 1.
-        // It beats an action worth 24.9 and loses to one worth 25.1.
+        // Scale: an empty stomach with half of the glycogen (where starvation starts
+        // to cost) is hunger 1, pressure 25 x 1 x 1. It beats an action worth 24.9
+        // and loses to one worth 25.1.
         Human weaker = pressed(24.9);
         BodyVars empty = weaker.getBody();
         empty.satiety = 0.0;
+        empty.glycogenKcal = BodyActivity::fastingOnset * BodyActivity::glycogenMaxKcal;
         weaker.setBody(empty);
         check(weaker.getHungry() == 1.0, "Hunger 1");
         check(instinct(weaker) == "eat", "Pressure 25 beats 24.9");
@@ -149,12 +151,12 @@ int main() {
         stronger.setBody(empty);
         check(instinct(stronger) == "rest", "Free: 25.1 beats the pressure");
         // The pressure grows with the square of the need: with the glycogen empty,
-        // hunger 2 gives 25 x 4 = 100, and the same action loses.
+        // hunger 1.5 gives 25 x 2.25 = 56.25, and the same action loses.
         BodyVars starving = empty;
         starving.glycogenKcal = 0.0;
         Human late = pressed(25.1);
         late.setBody(starving);
-        check(late.getHungry() == 2.0, "Hunger 2");
+        check(late.getHungry() == 1.5, "Hunger 1.5");
         check(instinct(late) == "eat", "Pressure grows with the need");
 
         // The gain multiplies the pressure and is clamped to 0.5-1.5.
@@ -185,7 +187,7 @@ int main() {
         check(instinct(cappedHigh) == "rest", "Gain clamped above: 37.5 < 40");
 
         // Thirst -> Drink: 0.042 L/kg below the thirst threshold is 14.9 cm,
-        // drive 1.49, pressure 55 > 9.
+        // drive 5.3 (scale 2.83 cm), pressure 690 > 9.
         Human thirsty = pressed(9.0);
         BodyVars dry = thirsty.getBody();
         const double rest = dry.bodyKg - dry.bodyWaterL;
